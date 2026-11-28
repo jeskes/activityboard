@@ -19,7 +19,7 @@ Input InputController::get() {
     return MusicgadgetInput::START_AUTOPLAY;
   }
   if (startButton.doubleClick()) {
-    LOG("double click");
+    return MusicgadgetInput::START_FAST_AUTOPLAY;
   }
 
   repeatButton.update();

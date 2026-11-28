@@ -10,7 +10,8 @@ MusicGadget::MusicGadget()
       mode(Mode::INITIAL),
       paused(false),
       autoPlayTeaser(false),
-      sequential{0} {
+      sequential{0},
+      selectionTimeout(0) {
 }
 
 void MusicGadget::setup() {
@@ -66,6 +67,11 @@ void MusicGadget::loop() {
 
   digitalWrite(INDICATOR_PLAYING, playing ? HIGH : LOW);
 
+  if (selectionTimeout && millis() > selectionTimeout) {
+    selectionTimeout = 0;
+    next();
+  }
+
   if (stopAll) {
     LOG("stop all");
     stopAll = false;
@@ -80,6 +86,9 @@ void MusicGadget::handleInput(Input input) {
       break;
     case MusicgadgetInput::START_AUTOPLAY:
       startAutoplay();
+      break;
+    case MusicgadgetInput::START_FAST_AUTOPLAY:
+      startFastAutoplay();
       break;
     case StdInput::REPEAT:
       repeat();
@@ -100,10 +109,12 @@ void MusicGadget::handleInput(Input input) {
 }
 
 void MusicGadget::reset(bool playTrack) {
+  LOG("reset");
   paused = false;
   notPlayingSince = 0;
   mode = Mode::INITIAL;
   autoPlayTeaser = false;
+  selectionTimeout = 0;
 
   char buffer[ID_BUFFER_SIZE];
   sprintf(buffer, "@category-image-%01d", category);
@@ -127,6 +138,7 @@ void MusicGadget::start() {
       break;
     case Mode::SEQUENTIAL:
     case Mode::AUTOPLAY:
+    case Mode::FAST_AUTOPLAY:
       if (paused) {
         core.resumeTrack();
       }
@@ -149,13 +161,28 @@ void MusicGadget::startAutoplay() {
   }
 }
 
+void MusicGadget::startFastAutoplay() {
+  LOG("fastautoplay");
+  if (mode == Mode::INITIAL) {
+    mode = Mode::FAST_AUTOPLAY;
+    sequential[category] = 0;
+    playTrack();
+  }
+}
+
 void MusicGadget::repeat() {
   LOG("repeat");
   switch (mode) {
     case Mode::INITIAL:
       return;
+    case Mode::SELECTION:
+    case Mode::SEQUENTIAL:
+      break;
     case Mode::AUTOPLAY:
       autoPlayTeaser = true;
+      break;
+    case Mode::FAST_AUTOPLAY:
+      break;
   }
   playTrack();
 }
@@ -173,6 +200,9 @@ void MusicGadget::next() {
     case Mode::AUTOPLAY:
       sequential[category]++;
       autoPlayTeaser = true;
+      break;
+    case Mode::FAST_AUTOPLAY:
+      sequential[category]++;
       break;
   }
   playTrack();
@@ -218,13 +248,28 @@ void MusicGadget::onCategoryChanged(MusicCategory category) {
 
 void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
   playing = coreStatus.playerState == PlayerState::PLAYING;
-  if (!playing && mode == Mode::AUTOPLAY) {
-    if (autoPlayTeaser) {
-      autoPlayTeaser = false;
-      playTrack();
-    }
-    else {
-      next();
+  if (!playing) {
+    switch (mode) {
+      case Mode::SELECTION:
+        if (!selectionTimeout) {
+          selectionTimeout = millis() + SELECTION_TIMEOUT;
+          LOG("set selection timeout");
+        }
+        break;
+      case Mode::AUTOPLAY:
+        if (autoPlayTeaser) {
+          autoPlayTeaser = false;
+          playTrack();
+        }
+        else {
+          next();
+        }
+        break;
+      case Mode::FAST_AUTOPLAY:
+        next();
+        break;
+      default:
+        break;
     }
   }
 

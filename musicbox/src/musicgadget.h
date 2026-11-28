@@ -30,6 +30,7 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
 
   void start();
   void startAutoplay();
+  void startFastAutoplay();
   void repeat();
   void next();
   void stop();
@@ -41,7 +42,8 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
     INITIAL,
     SELECTION,
     SEQUENTIAL,
-    AUTOPLAY
+    AUTOPLAY,
+	FAST_AUTOPLAY,
   };
 
   Mode mode;
@@ -49,6 +51,7 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
   bool autoPlayTeaser;
 
   int sequential[CATEGORY_COUNT];
+  unsigned long selectionTimeout;
 
   void playTrack();
   void playRfidTrack(RfidId rfid);

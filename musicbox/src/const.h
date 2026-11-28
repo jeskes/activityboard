@@ -48,4 +48,7 @@ inline constexpr MusicCategory CATEGORY_UNDEF = 0xFF;
 
 namespace MusicgadgetInput {
 inline constexpr Input START_AUTOPLAY = StdInput::CUSTOM + 0;
+inline constexpr Input START_FAST_AUTOPLAY = StdInput::CUSTOM + 1;
 }  // namespace MusicgadgetInput
+
+inline constexpr unsigned long SELECTION_TIMEOUT = 5000;
