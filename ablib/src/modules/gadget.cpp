@@ -6,7 +6,7 @@ void GadgetBase::setup(uint8_t led) {
     activityControls.blink(led, GADGET_INDICATE_STARTUP_CYCLES, GADGET_INDICATE_STARTUP_BLINKRATE);
     activityControls.blink(led, 1, GADGET_INDICATE_STARTUP_CYCLES * GADGET_INDICATE_STARTUP_BLINKRATE);
   }
-  else {
+  else if (led != 0xFF) {
     delay(GADGET_STARTUP_DELAY);
   }
   activityBoard.setup();
