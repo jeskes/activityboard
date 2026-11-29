@@ -48,6 +48,7 @@ inline constexpr unsigned long DEFAULT_BUZZER_TIMEOUT = 250;
 inline constexpr unsigned long DEBOUNCE_DELAY = 50;
 inline constexpr unsigned long LONGPRESS_DELAY = 1000;
 inline constexpr unsigned long DOUBLEPRESS_DELAY = 250;
+inline constexpr unsigned long LED_BLINKING_TIMEOUT = 500;
 
 inline constexpr unsigned long CORECLIENT_HEARTBEAT_TIMEOUT = 2000;
 inline constexpr unsigned long CORECLIENT_DISCONNECTED_TIMEOUT = 15000;

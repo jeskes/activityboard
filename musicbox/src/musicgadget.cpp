@@ -124,7 +124,7 @@ void MusicGadget::reset(bool playTrack) {
   if (playTrack) {
     sprintf(buffer, "@category-track-%01d", category);
     core.playTrack(buffer);
-	playing = true;
+    playing = true;
   }
 }
 
@@ -237,6 +237,7 @@ void MusicGadget::playTrack() {
 }
 
 void MusicGadget::playRfidTrack(RfidId rfid) {
+  mode = PlayingMode::INITIAL;
   char path[ID_BUFFER_SIZE];
   sprintf(path, "@rfid-track-%s", rfid);
   core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));

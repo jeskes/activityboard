@@ -19,9 +19,11 @@ uint32_t LedStick::colors[] = {
 
 LedStick::LedStick()
     : stick(LEDSTICK_LED_COUNT, LEDSTICK_DI, NEO_GRB + NEO_KHZ800),
-      lastPlaying(false),
-      lastMode(PlayingMode::INITIAL),
-      lastCategory(CATEGORY_UNDEF) {
+      currentPlaying(false),
+      currentMode(PlayingMode::INITIAL),
+      currentCategory(CATEGORY_UNDEF),
+      blinkingState(false),
+      blinkingTimeout(0) {
 }
 
 void LedStick::setup() {
@@ -39,41 +41,83 @@ void LedStick::inidicateStatus(bool success) {
     stick.show();
     delay(60);
   }
+  for (uint8_t i = 0; i < LEDSTICK_LED_COUNT; i++) {
+    stick.clear();
+    stick.setPixelColor(LEDSTICK_LED_COUNT - i - 1, success ? colors[i] : errorColor);
+    stick.show();
+    delay(60);
+  }
   stick.clear();
   stick.show();
 }
 
 void LedStick::update(bool playing, PlayingMode mode, MusicCategory category) {
   bool updated = false;
-
-  if (playing != lastPlaying) {
-    LOG("indicate playing: %d", playing);
-    setPixel(LEDSTICK_PLAYING_INDEX, playing);
-    lastPlaying = playing;
-    updated |= true;
-  }
-
-  if (mode != lastMode) {
-    LOG("indicate playing mode: %d", mode);
-    setPixel(LEDSTICK_SELECTION_MODE_INDEX, mode == PlayingMode::SELECTION);
-    setPixel(LEDSTICK_AUTOPLAY_MODE_INDEX, mode == PlayingMode::AUTOPLAY);
-    setPixel(LEDSTICK_FAST_AUTOPLAY_MODE_INDEX, mode == PlayingMode::FAST_AUTOPLAY);
-    lastMode = mode;
-    updated |= true;
-  }
-
-  if (category != lastCategory) {
-    LOG("indicate category: %d", category);
-    for (uint8_t idx = 0; idx < CATEGORY_COUNT; idx++) {
-      setPixel(LEDSTICK_CATEGORY_INDEX + idx, category == idx);
-    }
-    lastCategory = category;
-    updated |= true;
-  }
-
+  updated |= updatePlayingIndicator(playing);
+  updated |= updateModeIndicator(mode);
+  updated |= updateCategoryIndicator(category);
   if (updated) {
     stick.show();
   }
+}
+
+bool LedStick::updatePlayingIndicator(bool playing) {
+  if (playing == currentPlaying) {
+    return false;
+  }
+  LOG("update playing: %d", playing);
+  currentPlaying = playing;
+  setPixel(LEDSTICK_PLAYING_INDEX, currentPlaying);
+  return true;
+}
+
+bool LedStick::updateModeIndicator(PlayingMode mode) {
+  if (mode == currentMode) {
+    if (!blinkingTimeout || millis() < blinkingTimeout) {
+      return false;
+    }
+    blinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
+    blinkingState = !blinkingState;
+    setPixel(getModeIndicator(mode), blinkingState);
+    return true;
+  }
+
+  LOG("update mode: %d", mode);
+  currentMode = mode;
+  setPixel(LEDSTICK_SELECTION_MODE_INDEX, mode == PlayingMode::SELECTION);
+  setPixel(LEDSTICK_AUTOPLAY_MODE_INDEX, mode == PlayingMode::AUTOPLAY);
+  setPixel(LEDSTICK_FAST_AUTOPLAY_MODE_INDEX, mode == PlayingMode::FAST_AUTOPLAY);
+
+  blinkingState = getModeIndicator(mode) != -1;
+  blinkingTimeout = blinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
+
+  return true;
+}
+
+int8_t LedStick::getModeIndicator(PlayingMode mode) {
+  switch (mode) {
+    case PlayingMode::SELECTION:
+      return LEDSTICK_SELECTION_MODE_INDEX;
+    case PlayingMode::AUTOPLAY:
+      return LEDSTICK_AUTOPLAY_MODE_INDEX;
+    case PlayingMode::FAST_AUTOPLAY:
+      return LEDSTICK_FAST_AUTOPLAY_MODE_INDEX;
+    default:
+      break;
+  }
+  return -1;
+}
+
+bool LedStick::updateCategoryIndicator(MusicCategory category) {
+  if (category == currentCategory) {
+    return false;
+  }
+  LOG("update category: %d", category);
+  currentCategory = category;
+  for (uint8_t idx = 0; idx < CATEGORY_COUNT; idx++) {
+    setPixel(LEDSTICK_CATEGORY_INDEX + idx, category == idx);
+  }
+  return true;
 }
 
 void LedStick::setPixel(uint8_t index, bool on) {
