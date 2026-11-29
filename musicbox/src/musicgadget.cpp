@@ -66,7 +66,7 @@ void MusicGadget::loop() {
   }
 
   wasPlaying = playing;
-  led.update(playing, mode, category);
+  led.update(playing, paused, mode, category);
 
   if (selectionTimeout && millis() > selectionTimeout) {
     selectionTimeout = 0;
@@ -253,28 +253,39 @@ void MusicGadget::onCategoryChanged(MusicCategory category) {
 void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
   playing = coreStatus.playerState == PlayerState::PLAYING;
   if (!playing) {
+    /* playing stopped or paused */
     switch (mode) {
       case PlayingMode::SELECTION:
+        LOG("track stopped in selection");
         if (!selectionTimeout) {
           selectionTimeout = millis() + SELECTION_TIMEOUT;
           LOG("set selection timeout");
         }
         break;
       case PlayingMode::SEQUENTIAL:
-        mode = PlayingMode::SELECTION;
-        selectionTimeout = millis() + SELECTION_TIMEOUT;
+        LOG("track stopped/paused in sequential: paused=%d", paused);
+        if (!paused) {
+          mode = PlayingMode::SELECTION;
+          selectionTimeout = millis() + SELECTION_TIMEOUT;
+        }
         break;
       case PlayingMode::AUTOPLAY:
-        if (autoPlayTeaser) {
-          autoPlayTeaser = false;
-          playTrack();
-        }
-        else {
-          next();
+        LOG("track stopped/paused in autoplay: paused=%d", paused);
+        if (!paused) {
+          if (autoPlayTeaser) {
+            autoPlayTeaser = false;
+            playTrack();
+          }
+          else {
+            next();
+          }
         }
         break;
       case PlayingMode::FAST_AUTOPLAY:
-        next();
+        LOG("track stopped/paused in fast autoplay: paused=%d", paused);
+        if (!paused) {
+          next();
+        }
         break;
       default:
         break;

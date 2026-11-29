@@ -10,22 +10,26 @@ class LedStick {
 
   void setup();
   void inidicateStatus(bool ok);
-  void update(bool playing, PlayingMode mode, MusicCategory category);
+  void update(bool playing, bool paused, PlayingMode mode, MusicCategory category);
 
  private:
   Adafruit_NeoPixel stick;
 
+  bool currentPaused;
   bool currentPlaying;
   PlayingMode currentMode;
   MusicCategory currentCategory;
 
-  bool updatePlayingIndicator(bool playing);
+  bool updatePlayingIndicator(bool playing, bool paused);
   bool updateModeIndicator(PlayingMode mode);
   int8_t getModeIndicator(PlayingMode mode);
   bool updateCategoryIndicator(MusicCategory category);
 
-  bool blinkingState;
-  unsigned long blinkingTimeout;
+  bool pauseBlinkingState;
+  unsigned long pauseBlinkingTimeout;
+
+  bool modeBlinkingState;
+  unsigned long modeBlinkingTimeout;
 
   void setPixel(uint8_t index, bool on);
 

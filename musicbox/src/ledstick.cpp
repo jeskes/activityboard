@@ -22,8 +22,10 @@ LedStick::LedStick()
       currentPlaying(false),
       currentMode(PlayingMode::INITIAL),
       currentCategory(CATEGORY_UNDEF),
-      blinkingState(false),
-      blinkingTimeout(0) {
+      pauseBlinkingState(false),
+      pauseBlinkingTimeout(0),
+      modeBlinkingState(false),
+      modeBlinkingTimeout(0) {
 }
 
 void LedStick::setup() {
@@ -51,9 +53,9 @@ void LedStick::inidicateStatus(bool success) {
   stick.show();
 }
 
-void LedStick::update(bool playing, PlayingMode mode, MusicCategory category) {
+void LedStick::update(bool playing, bool paused, PlayingMode mode, MusicCategory category) {
   bool updated = false;
-  updated |= updatePlayingIndicator(playing);
+  updated |= updatePlayingIndicator(playing, paused);
   updated |= updateModeIndicator(mode);
   updated |= updateCategoryIndicator(category);
   if (updated) {
@@ -61,24 +63,35 @@ void LedStick::update(bool playing, PlayingMode mode, MusicCategory category) {
   }
 }
 
-bool LedStick::updatePlayingIndicator(bool playing) {
-  if (playing == currentPlaying) {
-    return false;
+bool LedStick::updatePlayingIndicator(bool playing, bool paused) {
+  if (playing == currentPlaying && paused == currentPaused) {
+    if (!pauseBlinkingTimeout || millis() < pauseBlinkingTimeout) {
+      return false;
+    }
+    pauseBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
+    pauseBlinkingState = !pauseBlinkingState;
+    setPixel(LEDSTICK_PLAYING_INDEX, pauseBlinkingState);
+    return true;
   }
-  LOG("update playing: %d", playing);
+  LOG("update playing: playing=%d, paused=%d", playing, paused);
+  currentPaused = paused;
   currentPlaying = playing;
   setPixel(LEDSTICK_PLAYING_INDEX, currentPlaying);
+
+  pauseBlinkingState = paused;
+  pauseBlinkingTimeout = pauseBlinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
+
   return true;
 }
 
 bool LedStick::updateModeIndicator(PlayingMode mode) {
   if (mode == currentMode) {
-    if (!blinkingTimeout || millis() < blinkingTimeout) {
+    if (!modeBlinkingTimeout || millis() < modeBlinkingTimeout) {
       return false;
     }
-    blinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
-    blinkingState = !blinkingState;
-    setPixel(getModeIndicator(mode), blinkingState);
+    modeBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
+    modeBlinkingState = !modeBlinkingState;
+    setPixel(getModeIndicator(mode), modeBlinkingState);
     return true;
   }
 
@@ -88,8 +101,8 @@ bool LedStick::updateModeIndicator(PlayingMode mode) {
   setPixel(LEDSTICK_AUTOPLAY_MODE_INDEX, mode == PlayingMode::AUTOPLAY);
   setPixel(LEDSTICK_FAST_AUTOPLAY_MODE_INDEX, mode == PlayingMode::FAST_AUTOPLAY);
 
-  blinkingState = getModeIndicator(mode) != -1;
-  blinkingTimeout = blinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
+  modeBlinkingState = getModeIndicator(mode) != -1;
+  modeBlinkingTimeout = modeBlinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
 
   return true;
 }
