@@ -102,6 +102,9 @@ void MusicGadget::handleInput(Input input) {
       break;
     default:
       if (input > 0 && input <= 10) {
+        if (mode == PlayingMode::INITIAL) {
+          mode = PlayingMode::SEQUENTIAL;
+        }
         sequential[category] = input - 1;
         playTrack();
       }
