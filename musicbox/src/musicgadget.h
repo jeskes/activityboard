@@ -4,6 +4,7 @@
 
 #include "categoryswitch.h"
 #include "inputcontroller.h"
+#include "ledstick.h"
 
 class MusicGadget : public GadgetBase, public CoreStatusHandler {
  public:
@@ -17,6 +18,7 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
 
  private:
   ActivityCoreClient core;
+  LedStick led;
   NfcController nfc;
   InputController inputController;
   CategorySwitch categorySwitch;
@@ -35,18 +37,10 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
   void next();
   void stop();
 
-  uint8_t category;
+  MusicCategory category;
   void onCategoryChanged(MusicCategory category);
 
-  enum class Mode {
-    INITIAL,
-    SELECTION,
-    SEQUENTIAL,
-    AUTOPLAY,
-	FAST_AUTOPLAY,
-  };
-
-  Mode mode;
+  PlayingMode mode;
   bool paused;
   bool autoPlayTeaser;
 
