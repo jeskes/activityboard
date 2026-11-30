@@ -51,8 +51,8 @@ void CoreService::setup(uint8_t module) {
 
   extras.addPressHandler(EXTRAS_STOP_ALL_BUTTON, [&]() { stopAll(); });
   extras.addPressHandler(EXTRAS_WIFI_BUTTON, [&]() { startStopWifi(); });
-  extras.addPressHandler(EXTRAS_MAINENANCE_BUTTON, [&]() { startStopMaintenance(false); });
-  extras.addLongPressHandler(EXTRAS_MAINENANCE_BUTTON, [&]() { startStopMaintenance(true); });
+  extras.addPressHandler(EXTRAS_MAINTENANCE_BUTTON, [&]() { startStopMaintenance(false); });
+  extras.addLongPressHandler(EXTRAS_MAINTENANCE_BUTTON, [&]() { startStopMaintenance(true); });
 
   pinMode(CORE_STATUS_IRQ, OUTPUT);
   digitalWrite(CORE_STATUS_IRQ, HIGH);
@@ -84,7 +84,7 @@ void CoreService::loop() {
   scheduler.execute();
 
   extras.showLed(EXTRAS_WIFI_LED, wifiController.isRunning());
-  extras.showLed(EXTRAS_MAINENANCE_LED, maintenanceController.isRunning());
+  extras.showLed(EXTRAS_MAINTENANCE_LED, maintenanceController.isRunning());
 }
 
 void CoreService::stopAll() {
