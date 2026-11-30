@@ -25,6 +25,11 @@ ClientContext& ClientContexts::get(ClientId client) {
   return context;
 }
 
+void ClientContexts::clear() {
+  LOG("clear client contexts");
+  contexts.clear();
+}
+
 /* context */
 
 void ClientContext::init(Storage& storage, ClientId client) {

@@ -268,6 +268,7 @@ void CoreService::startStopMaintenance(bool longPressed) {
   if (maintenanceController.isRunning()) {
     maintenanceController.stop();
     soundController.stopMaintenance();
+	contexts.clear();
   }
   else if (longPressed) {
     if (wifiController.isRunning()) {

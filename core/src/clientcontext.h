@@ -48,7 +48,7 @@ class ClientContext {
   JsonDocument config;
   std::map<String, String> params;
 
- void resolvePath(const char* path, char* physical);
+  void resolvePath(const char* path, char* physical);
 
   friend class ClientContexts;
 };
@@ -57,6 +57,7 @@ class ClientContexts {
  public:
   ClientContexts(Storage& storage);
   ClientContext& get(ClientId client);
+  void clear();
 
  private:
   Storage& storage;
