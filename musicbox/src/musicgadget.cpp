@@ -269,7 +269,7 @@ void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
         LOG("track stopped/paused in sequential: paused=%d", paused);
         if (!paused) {
           mode = PlayingMode::SELECTION;
-          selectionTimeout = millis() + SELECTION_TIMEOUT;
+		  next();
         }
         break;
       case PlayingMode::AUTOPLAY:
