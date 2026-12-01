@@ -22,10 +22,10 @@ LedStick::LedStick()
       currentPlaying(false),
       currentMode(PlayingMode::INITIAL),
       currentCategory(CATEGORY_UNDEF),
-      pauseBlinkingState(false),
-      pauseBlinkingTimeout(0),
-      modeBlinkingState(false),
-      modeBlinkingTimeout(0) {
+      pausedBlinkingState(false),
+      pausedBlinkingTimeout(0),
+      selectionBlinkingState(false),
+      selectionBlinkingTimeout(0) {
 }
 
 void LedStick::setup() {
@@ -56,69 +56,67 @@ void LedStick::inidicateStatus(bool success) {
 void LedStick::update(bool playing, bool paused, PlayingMode mode, MusicCategory category) {
   bool updated = false;
   updated |= updatePlayingIndicator(playing, paused);
-  updated |= updateModeIndicator(mode);
-  updated |= updateCategoryIndicator(category);
+  if (!paused) {
+    updated |= updateModeIndicator(mode, playing);
+    updated |= updateCategoryIndicator(category);
+  }
   if (updated) {
     stick.show();
   }
 }
 
 bool LedStick::updatePlayingIndicator(bool playing, bool paused) {
-  if (playing == currentPlaying && paused == currentPaused) {
-    if (!pauseBlinkingTimeout || millis() < pauseBlinkingTimeout) {
+  if (paused) {
+    if (!pausedBlinkingTimeout || millis() > pausedBlinkingTimeout) {
+      setPixel(LEDSTICK_PLAYING_INDEX, pausedBlinkingState);
+      pausedBlinkingState = !pausedBlinkingState;
+      pausedBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
+      return true;
+    }
+    return false;
+  }
+
+  if (playing == currentPlaying) {
+    if (pausedBlinkingTimeout) {
+      pausedBlinkingState = false;
+      pausedBlinkingTimeout = 0;
+    }
+    else {
       return false;
     }
-    pauseBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
-    pauseBlinkingState = !pauseBlinkingState;
-    setPixel(LEDSTICK_PLAYING_INDEX, pauseBlinkingState);
-    return true;
   }
   LOG("update playing: playing=%d, paused=%d", playing, paused);
-  currentPaused = paused;
   currentPlaying = playing;
   setPixel(LEDSTICK_PLAYING_INDEX, currentPlaying);
-
-  pauseBlinkingState = paused;
-  pauseBlinkingTimeout = pauseBlinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
-
   return true;
 }
 
-bool LedStick::updateModeIndicator(PlayingMode mode) {
+bool LedStick::updateModeIndicator(PlayingMode mode, bool playing) {
+  if (mode == PlayingMode::SELECTION && !playing) {
+    if (!selectionBlinkingTimeout || millis() > selectionBlinkingTimeout) {
+      setPixel(LEDSTICK_SELECTION_MODE_INDEX, selectionBlinkingState);
+      selectionBlinkingState = !selectionBlinkingState;
+      selectionBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
+      return true;
+    }
+    return false;
+  }
+
   if (mode == currentMode) {
-    if (!modeBlinkingTimeout || millis() < modeBlinkingTimeout) {
+    if (selectionBlinkingTimeout) {
+      selectionBlinkingTimeout = 0;
+      selectionBlinkingState = false;
+    }
+    else {
       return false;
     }
-    modeBlinkingTimeout = millis() + LED_BLINKING_TIMEOUT;
-    modeBlinkingState = !modeBlinkingState;
-    setPixel(getModeIndicator(mode), modeBlinkingState);
-    return true;
   }
-
   LOG("update mode: %d", mode);
   currentMode = mode;
-  setPixel(LEDSTICK_SELECTION_MODE_INDEX, mode == PlayingMode::SELECTION);
+  setPixel(LEDSTICK_SELECTION_MODE_INDEX, mode == PlayingMode::SELECTION || mode == PlayingMode::SEQUENTIAL);
   setPixel(LEDSTICK_AUTOPLAY_MODE_INDEX, mode == PlayingMode::AUTOPLAY);
   setPixel(LEDSTICK_FAST_AUTOPLAY_MODE_INDEX, mode == PlayingMode::FAST_AUTOPLAY);
-
-  modeBlinkingState = getModeIndicator(mode) != -1;
-  modeBlinkingTimeout = modeBlinkingState ? millis() + LED_BLINKING_TIMEOUT : 0;
-
   return true;
-}
-
-int8_t LedStick::getModeIndicator(PlayingMode mode) {
-  switch (mode) {
-    case PlayingMode::SELECTION:
-      return LEDSTICK_SELECTION_MODE_INDEX;
-    case PlayingMode::AUTOPLAY:
-      return LEDSTICK_AUTOPLAY_MODE_INDEX;
-    case PlayingMode::FAST_AUTOPLAY:
-      return LEDSTICK_FAST_AUTOPLAY_MODE_INDEX;
-    default:
-      break;
-  }
-  return -1;
 }
 
 bool LedStick::updateCategoryIndicator(MusicCategory category) {
