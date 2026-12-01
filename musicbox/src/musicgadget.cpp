@@ -7,6 +7,7 @@
 MusicGadget::MusicGadget()
     : core(MUSICGADGET_ID),
       nfc(RC522_RST),
+	  ledController(categorySwitch.pcf8574),
       mode(PlayingMode::INITIAL),
       paused(false),
       autoPlayTeaser(false),
@@ -23,8 +24,8 @@ void MusicGadget::setup() {
   success &= nfc.setup();
 
   core.setup(CORE_STATUS_IRQ);
-  led.setup();
   categorySwitch.setup();
+  ledController.setup();
   inputController.setup();
 
   core.setStatusHandler(this);
@@ -33,7 +34,7 @@ void MusicGadget::setup() {
   LOG("got category: category=%d", category);
   reset(true);
 
-  led.inidicateStatus(success);
+  ledController.indicateStatus(success);
   LOG("Music Gadget started: category=%d, success=%d", category, success);
 }
 
@@ -66,7 +67,7 @@ void MusicGadget::loop() {
   }
 
   wasPlaying = playing;
-  led.update(playing, paused, mode, category);
+  ledController.update(playing, paused, mode, category);
 
   if (selectionTimeout && millis() > selectionTimeout) {
     selectionTimeout = 0;

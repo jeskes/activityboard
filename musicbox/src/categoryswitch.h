@@ -1,5 +1,6 @@
 #include <PCF8574.h>
 #include <base/base.h>
+
 #include "const.h"
 
 class CategorySwitch {
@@ -13,4 +14,6 @@ class CategorySwitch {
 
  private:
   PCF8574 pcf8574;
+
+  friend class MusicGadget;
 };

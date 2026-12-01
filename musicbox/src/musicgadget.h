@@ -4,7 +4,7 @@
 
 #include "categoryswitch.h"
 #include "inputcontroller.h"
-#include "ledstick.h"
+#include "ledcontroller.h"
 
 class MusicGadget : public GadgetBase, public CoreStatusHandler {
  public:
@@ -18,10 +18,10 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
 
  private:
   ActivityCoreClient core;
-  LedStick led;
   NfcController nfc;
   InputController inputController;
   CategorySwitch categorySwitch;
+  LedController ledController;
 
   bool playing;
   bool wasPlaying;

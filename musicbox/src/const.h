@@ -12,15 +12,11 @@ inline constexpr uint8_t CORE_STATUS_IRQ = 2;
 inline constexpr uint8_t CATEGORY_SWITCH_IRQ = 3;
 inline constexpr uint8_t CATEGORY_SWITCH_ID = GADGET_EXPANSION_ID1;
 
-/* led indicator stick */
-inline constexpr uint8_t LEDSTICK_DI = 4;
-inline constexpr int LEDSTICK_LED_COUNT = 8;
-inline constexpr uint8_t LEDSTICK_BRIGHTNESS = 40;
-inline constexpr uint8_t LEDSTICK_CATEGORY_INDEX = 0;
-inline constexpr uint8_t LEDSTICK_SELECTION_MODE_INDEX = 4;
-inline constexpr uint8_t LEDSTICK_AUTOPLAY_MODE_INDEX = 5;
-inline constexpr uint8_t LEDSTICK_FAST_AUTOPLAY_MODE_INDEX = 6;
-inline constexpr uint8_t LEDSTICK_PLAYING_INDEX = 7;
+/* led controller pins at category switch expansion */
+inline constexpr uint8_t LED_BUSY_INDICATOR = 4;
+inline constexpr uint8_t LED_SELECTION_INDICATOR = 5;
+inline constexpr uint8_t LED_AUTOPLAY_INDICATOR = 6;
+inline constexpr uint8_t LED_FAST_AUTOPLAY_INDICATOR = 7;
 
 /* button pins */
 inline constexpr uint8_t START_BUTTON = 5;
