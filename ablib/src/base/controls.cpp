@@ -2,34 +2,34 @@
 
 ActivityControls activityControls;
 
-void ActivityControls::blink(uint8_t pin, uint16_t cycleCount, uint16_t timeout) {
+void ActivityControls::blink(uint8_t pin, uint16_t cycleCount, uint16_t timeout, BlinkHandler blinker) {
   for (uint16_t cycle = 0; cycle < cycleCount; cycle++) {
     if (cycle > 0) {
       delay(timeout);
     }
-    digitalWrite(pin, HIGH);
+    blinker(pin, HIGH);
     delay(timeout);
-    digitalWrite(pin, LOW);
+    blinker(pin, LOW);
   }
 }
 
-void ActivityControls::blink(const uint8_t pins[], uint8_t pinCount, uint16_t cycleCount, uint16_t timeout) {
+void ActivityControls::blink(const uint8_t pins[], uint8_t pinCount, uint16_t cycleCount, uint16_t timeout, BlinkHandler blinker) {
   if (pinCount == 1) {
-    blink(pins[0], cycleCount, timeout);
+    blink(pins[0], cycleCount, timeout, blinker);
     return;
   }
 
   for (uint16_t cycle = 0; cycle < cycleCount; cycle++) {
     for (uint8_t idx = 0; idx < pinCount; idx++) {
-      digitalWrite(pins[idx], LOW);
+      blinker(pins[idx], LOW);
     }
     for (uint8_t idx = 0; idx < pinCount; idx++) {
-      digitalWrite(pins[(idx - 1 + pinCount) % pinCount], LOW);
-      digitalWrite(pins[idx], HIGH);
+      blinker(pins[(idx - 1 + pinCount) % pinCount], LOW);
+      blinker(pins[idx], HIGH);
       delay(timeout);
     }
     for (uint8_t idx = 0; idx < pinCount; idx++) {
-      digitalWrite(pins[idx], LOW);
+      blinker(pins[idx], LOW);
     }
   }
 }
@@ -72,8 +72,8 @@ void ActivityControls::scanWire() {
   }
 }
 
-void ActivityControls::indicateError(uint8_t led) {
+void ActivityControls::indicateError(uint8_t led, BlinkHandler blinker) {
   if (led) {
-    activityControls.blink(led, GADGET_INDICATE_ERROR_CYCLES, GADGET_INDICATE_ERROR_BLINKRATE);
+    activityControls.blink(led, GADGET_INDICATE_ERROR_CYCLES, GADGET_INDICATE_ERROR_BLINKRATE, blinker);
   }
 }
