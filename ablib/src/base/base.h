@@ -47,7 +47,7 @@ inline constexpr unsigned long DEFAULT_BUZZER_TIMEOUT = 250;
 
 inline constexpr unsigned long DEBOUNCE_DELAY = 50;
 inline constexpr unsigned long LONGPRESS_DELAY = 1000;
-inline constexpr unsigned long DOUBLEPRESS_DELAY = 250;
+inline constexpr unsigned long DOUBLEPRESS_DELAY = 350;
 inline constexpr unsigned long LED_BLINKING_TIMEOUT = 500;
 
 inline constexpr unsigned long CORECLIENT_HEARTBEAT_TIMEOUT = 2000;
@@ -242,13 +242,15 @@ extern ActivityLogger activityLogger;
 /*                                                          controls helpers */
 /* ========================================================================= */
 
+using BlinkHandler = void (*)(uint8_t pin, uint8_t mode);
+
 class ActivityControls {
  public:
-  void blink(uint8_t pin, uint16_t cycleCount, uint16_t timeout);
-  void blink(const uint8_t pins[], uint8_t pinCount, uint16_t cycleCount, uint16_t timeout);
+  void blink(uint8_t pin, uint16_t cycleCount, uint16_t timeout, BlinkHandler blinker = digitalWrite);
+  void blink(const uint8_t pins[], uint8_t pinCount, uint16_t cycleCount, uint16_t timeout, BlinkHandler blinker = digitalWrite);
   bool buttonPressed(uint8_t pin);
   void buzzer(uint8_t buzzer = DEFAULT_BUZZER, int frequency = DEFAULT_BUZZER_FREQUENCY, long timeout = DEFAULT_BUZZER_TIMEOUT);
   void scanWire();
-  void indicateError(uint8_t led);
+  void indicateError(uint8_t led, BlinkHandler digitalWrite = nullptr);
 };
 extern ActivityControls activityControls;
