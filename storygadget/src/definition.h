@@ -10,6 +10,12 @@
 class StoryDef;
 class ChapterDef;
 
+struct IdCompare {
+    bool operator()(const char* a, const char* b) const {
+        return strcmp(a, b) < 0;
+    }
+};
+
 class MenuDef {
  public:
   MenuId getId();
@@ -61,8 +67,8 @@ class StoryDef {
   uint8_t folder;
   JsonDocument jsonDocument;
 
-  std::map<MenuId, MenuDef> menuDefs;
-  std::map<ChapterId, ChapterDef> chapterDefs;
+  std::map<MenuId, MenuDef, IdCompare> menuDefs;
+  std::map<ChapterId, ChapterDef, IdCompare> chapterDefs;
 
   friend class MenuDef;
   friend class ChapterDef;

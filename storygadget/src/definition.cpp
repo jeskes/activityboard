@@ -98,6 +98,7 @@ void StoryDef::assertLoaded(ActivityCoreClient& core) {
     chapterDef.id = chapterId;
     chapterDef.storyDef = this;
     chapterDef.jsonNode = chapterNode;
+    LOG("added chapter: [%s]", chapterId);
   }
 
   JsonObject menus = jsonDocument["menus"].as<JsonObject>();
@@ -108,6 +109,7 @@ void StoryDef::assertLoaded(ActivityCoreClient& core) {
     menuDef.id = menuId;
     menuDef.storyDef = this;
     menuDef.jsonNode = menuNode;
+    LOG("added menu: [%s]", menuId);
   }
 }
 
@@ -122,8 +124,15 @@ ChapterId StoryDef::getStart() {
 ChapterDef* StoryDef::getChapter(ChapterId id) {
   auto it = chapterDefs.find(id);
   if (it != chapterDefs.end()) {
+    LOG("found chapter: [%s]", id);
     return &it->second;
   }
+
+  LOG("chapter not found: [%s] - listing entries", id);
+  for (const auto& [key, value] : chapterDefs) {
+    LOG("entry: [%s] > [%p}]", key, &value);
+  }
+
   return nullptr;
 }
 
