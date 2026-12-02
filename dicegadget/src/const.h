@@ -47,7 +47,7 @@ inline constexpr MessageId GUESS_MESSAGE = "guess";
 inline constexpr MessageId JINGLE_MESSAGE = "jingle";
 inline constexpr MessageId STARTED_MESSAGE = "started";
 inline constexpr MessageId NUMBER_MESSAGE = "number";
-inline constexpr MessageId MATCH_MESSAGE = "math";
+inline constexpr MessageId MATCH_MESSAGE = "match";
 inline constexpr MessageId SORRY_MESSAGE = "sorry";
 
 /* image identifiers */
