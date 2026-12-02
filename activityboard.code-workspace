@@ -27,6 +27,9 @@
 		{
 			"name": "sdcard",
 			"path": "sdcard"
+		},
+		{
+			"path": "temp"
 		}
 	],
 	"settings": {
