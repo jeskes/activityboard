@@ -7,10 +7,11 @@
 MusicGadget::MusicGadget()
     : core(MUSICGADGET_ID),
       nfc(RC522_RST),
-	  ledController(categorySwitch.pcf8574),
+      ledController(categorySwitch.pcf8574),
       mode(PlayingMode::INITIAL),
       paused(false),
       autoPlayTeaser(false),
+      lastRfid{0},
       sequential{0},
       selectionTimeout(0) {
 }
@@ -119,6 +120,7 @@ void MusicGadget::reset(bool playTrack) {
   notPlayingSince = 0;
   mode = PlayingMode::INITIAL;
   autoPlayTeaser = false;
+  *lastRfid = 0;
   selectionTimeout = 0;
 
   char buffer[ID_BUFFER_SIZE];
@@ -144,16 +146,17 @@ void MusicGadget::start() {
       mode = PlayingMode::SEQUENTIAL;
       break;
     case PlayingMode::SEQUENTIAL:
-    case PlayingMode::AUTOPLAY:
     case PlayingMode::FAST_AUTOPLAY:
-      if (paused) {
-        core.resumeTrack();
-      }
-      else {
-        core.pauseTrack();
-      }
-      paused = !paused;
+    case PlayingMode::RFIDPLAY:
+      togglePaused();
       return;
+    case PlayingMode::AUTOPLAY:
+      if (!autoPlayTeaser) {
+        togglePaused();
+        return;
+      }
+      autoPlayTeaser = false;
+      break;
   }
   playTrack();
 }
@@ -181,38 +184,46 @@ void MusicGadget::repeat() {
   LOG("repeat");
   switch (mode) {
     case PlayingMode::INITIAL:
-      return;
+      break;
     case PlayingMode::SELECTION:
     case PlayingMode::SEQUENTIAL:
+    case PlayingMode::FAST_AUTOPLAY:
+      playTrack();
       break;
     case PlayingMode::AUTOPLAY:
       autoPlayTeaser = true;
+      playTrack();
       break;
-    case PlayingMode::FAST_AUTOPLAY:
+    case PlayingMode::RFIDPLAY:
+      playRfidTrack(lastRfid);
       break;
   }
-  playTrack();
 }
 
 void MusicGadget::next() {
   LOG("next");
   switch (mode) {
     case PlayingMode::INITIAL:
-      return;
+      break;
     case PlayingMode::SELECTION:
     case PlayingMode::SEQUENTIAL:
       mode = PlayingMode::SELECTION;
       sequential[category]++;
+      playTrack();
       break;
     case PlayingMode::AUTOPLAY:
       sequential[category]++;
       autoPlayTeaser = true;
+      playTrack();
       break;
     case PlayingMode::FAST_AUTOPLAY:
       sequential[category]++;
+      playTrack();
+      break;
+    case PlayingMode::RFIDPLAY:
+      stop();
       break;
   }
-  playTrack();
 }
 
 void MusicGadget::stop() {
@@ -241,7 +252,8 @@ void MusicGadget::playTrack() {
 }
 
 void MusicGadget::playRfidTrack(RfidId rfid) {
-  mode = PlayingMode::INITIAL;
+  mode = PlayingMode::RFIDPLAY;
+  strcpy(lastRfid, rfid);
   char path[ID_BUFFER_SIZE];
   sprintf(path, "@rfid-track-%s", rfid);
   core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));
@@ -254,11 +266,24 @@ void MusicGadget::onCategoryChanged(MusicCategory category) {
   reset(true);
 }
 
+void MusicGadget::togglePaused() {
+  if (paused) {
+    core.resumeTrack();
+  }
+  else {
+    core.pauseTrack();
+  }
+  paused = !paused;
+  playing = !paused;
+}
+
 void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
   playing = coreStatus.playerState == PlayerState::PLAYING;
   if (!playing) {
     /* playing stopped or paused */
     switch (mode) {
+      case PlayingMode::INITIAL:
+        break;
       case PlayingMode::SELECTION:
         LOG("track stopped in selection");
         if (!selectionTimeout) {
@@ -270,7 +295,7 @@ void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
         LOG("track stopped/paused in sequential: paused=%d", paused);
         if (!paused) {
           mode = PlayingMode::SELECTION;
-		  next();
+          next();
         }
         break;
       case PlayingMode::AUTOPLAY:
@@ -291,7 +316,10 @@ void MusicGadget::handleCoreStatus(CoreStatus coreStatus) {
           next();
         }
         break;
-      default:
+      case PlayingMode::RFIDPLAY:
+        if (!paused) {
+          mode = PlayingMode::INITIAL;
+        }
         break;
     }
   }

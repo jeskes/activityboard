@@ -54,7 +54,8 @@ enum class PlayingMode {
   SELECTION,
   SEQUENTIAL,
   AUTOPLAY,
-  FAST_AUTOPLAY
+  FAST_AUTOPLAY,
+  RFIDPLAY,
 };
 
 /* automatically proceed when in selection mode */

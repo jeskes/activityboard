@@ -64,6 +64,7 @@ inline constexpr unsigned long GADGET_STARTUP_DELAY = 500;
 
 /* rfid / nfc */
 inline constexpr uint8_t MAX_RFID_UID_SIZE = 10;
+inline constexpr uint8_t RFID_BUFFER_SIZE = 2 * MAX_RFID_UID_SIZE + 1;
 
 /* ========================================================================= */
 /*                                                             general types */

@@ -43,10 +43,12 @@ class MusicGadget : public GadgetBase, public CoreStatusHandler {
   PlayingMode mode;
   bool paused;
   bool autoPlayTeaser;
+  char lastRfid[RFID_BUFFER_SIZE];
 
   int sequential[CATEGORY_COUNT];
   unsigned long selectionTimeout;
 
   void playTrack();
   void playRfidTrack(RfidId rfid);
+  void togglePaused();
 };

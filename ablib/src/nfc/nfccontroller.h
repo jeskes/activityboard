@@ -21,6 +21,6 @@ class NfcController {
   uint8_t missingCount;
   unsigned long lastCheckTime;
 
-  char uid[2 * MAX_RFID_UID_SIZE + 1];
+  char uid[RFID_BUFFER_SIZE];
 };
 #endif
