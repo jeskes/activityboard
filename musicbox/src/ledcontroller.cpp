@@ -92,6 +92,6 @@ bool LedController::updateModeIndicator(PlayingMode mode, bool playing) {
 
 void LedController::showLed(uint8_t pin, uint8_t mode) {
   // inverted : HIGH = off, LOW = on)
-  LOG("show led: pin=%d, mode=%d", pin, mode);
+  // LOG("show led: pin=%d, mode=%d", pin, mode);
   pcf8574->write(pin, mode ? LOW : HIGH);
 }
