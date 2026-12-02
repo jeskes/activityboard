@@ -114,7 +114,7 @@ void ActivityCoreClient::setStatusHandler(CoreStatusHandler* handler) {
 void ActivityCoreClient::processAvailableStatus() {
   if (coreStatusBlocked) {
     if (millis() <= coreStatusBlocked) {
-      LOG("status processing blocked");
+      // LOG("status processing blocked");
       return;
     }
     coreStatusBlocked = 0;
