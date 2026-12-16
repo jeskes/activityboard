@@ -29,7 +29,7 @@ void ActivityCoreClient::loop() {
 }
 
 void ActivityCoreClient::init(ImagePath startupImage) {
-  LOG("send display init request : startup.image=%s", startupImage);
+  LOG("send display init request : client=%d, startup.image=%s", client, startupImage);
   InitCoreRequest request(client, startupImage);
   sendRequest(CORE_MODULE_ID, &request, sizeof(InitCoreRequest));
 }

@@ -25,10 +25,15 @@
 			"path": "musicbox"
 		},
 		{
+			"name": "gridgadget",
+			"path": "gridgadget"
+		},
+		{
 			"name": "sdcard",
 			"path": "sdcard"
 		},
 		{
+			"name": "temp",
 			"path": "temp"
 		}
 	],

@@ -12,6 +12,8 @@
 
 inline constexpr uint8_t CORE_MODULE_ID = 0x10;
 inline constexpr uint8_t NUMPAD_MODULE_ID = 0x20;
+inline constexpr uint8_t GADGET_EXPANSION_ID = 0x24;
+inline constexpr uint8_t GADGET_EXPANSION_ID0 = 0x25;
 inline constexpr uint8_t GADGET_EXPANSION_ID1 = 0x26;
 inline constexpr uint8_t GADGET_EXPANSION_ID2 = 0x27;
 
