@@ -73,6 +73,7 @@ inline constexpr uint8_t RFID_BUFFER_SIZE = 2 * MAX_RFID_UID_SIZE + 1;
 using ModuleId = uint8_t;
 
 using ClientId = uint8_t;
+inline constexpr ClientId UNDEFINED_CLIENT_ID = 0;
 inline constexpr ClientId SYSTEM_CLIENT_ID = 10;
 
 using ParameterId = const char*;

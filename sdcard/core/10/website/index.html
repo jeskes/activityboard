@@ -66,7 +66,6 @@
 				};
 				connection.onerror = function (error) {
 					document.getElementById('status').innerHTML = "cannot connect to websocket";
-					fallback();
 				};
 				connection.onmessage = function (e) {
 					var rawData = e.data;
@@ -75,11 +74,14 @@
 						buildPage(config);
 						return;
 					}
+					if (rawData == "RESET") {
+						window.location.reload();
+						return;
+					}
 				};
 			}
 			catch (e) {
 				document.getElementById('status').innerHTML = "cannot connect to websocket";
-				fallback();
 			}
 		}
 
@@ -109,19 +111,12 @@
 			document.getElementById('status').style.backgroundColor = "transparent";
 		}
 
-		async function fallback() {
-			console.log("fallback");
-			const response = await fetch("/12/website/config.json");
-			const config = await response.json();
-			buildPage(config);
-
-		}
 	</script>
 </head>
 
 <body onload="init()">
 	<div class="container">
-		<img id="main-image" src="/10/startup.jpg">
+		<img id="main-image" src="/10/images/startup.jpg">
 		<div id="button-container"></div>
 		<div id="status">Waiting for Fizz Bizz Client...</div>
 	</div>

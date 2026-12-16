@@ -20,10 +20,6 @@ class CoreService : public PeriphericalService, public StreamCommandHandler {
  public:
   CoreService();
 
-  RotaryExpansion rotary;
-  ExtrasExpansion extras;
-  GadgetSwitcher gadgetSwitcher;
-
   LedRing ledRing;
   Storage storage;
   Display display;
@@ -32,6 +28,10 @@ class CoreService : public PeriphericalService, public StreamCommandHandler {
   SoundController soundController;
   StreamController consoleController;
   MaintenanceController maintenanceController;
+
+  RotaryExpansion rotary;
+  ExtrasExpansion extras;
+  GadgetSwitcher gadgetSwitcher;
 
   TaskRunner runner;
   Scheduler scheduler;

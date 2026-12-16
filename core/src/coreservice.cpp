@@ -13,7 +13,8 @@ CoreService::CoreService()
       wifiController(contexts),
       soundController(ledRing, rotary),
       consoleController(Serial),
-      maintenanceController(maintenanceConfiguration) {
+      maintenanceController(maintenanceConfiguration),
+	  gadgetSwitcher(wifiController) {
   coreControl.clear();
 }
 

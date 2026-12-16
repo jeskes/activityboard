@@ -1,6 +1,7 @@
 #pragma once
 
 #include <PCF8574.h>
+#include "wificontroller.h"
 
 /*
  * switch buttons : bits 0..3 (pressed=LOW, use pull-up)
@@ -12,7 +13,7 @@
 
 class GadgetSwitcher {
 	public:
-	GadgetSwitcher();
+	GadgetSwitcher(WifiController& wifiController);
 	
 	void setup();
 	void loop();
@@ -31,6 +32,7 @@ class GadgetSwitcher {
   uint8_t lastButtonState;
   unsigned long lastDebounceTime;
   Handler handler;
+  WifiController& wifiController;
 
   static inline constexpr uint8_t BUTTONS_MASK = 0x0F;
   static inline constexpr uint8_t CONTROLS_MASK = 0xF0;

@@ -2,11 +2,12 @@
 
 #include "const.h"
 
-GadgetSwitcher::GadgetSwitcher()
+GadgetSwitcher::GadgetSwitcher(WifiController& wifiController)
     : pcf8574(SWITCH_EXPANSION_ID, &Wire1),
       activeGadget(ALL_OFF),
       lastDebounceTime(0),
-      handler(nullptr) {
+      handler(nullptr),
+      wifiController(wifiController) {
 }
 
 void GadgetSwitcher::setup() {
@@ -36,8 +37,8 @@ void GadgetSwitcher::loop() {
   }
 }
 
-void GadgetSwitcher::setHandler( Handler handler) {
-	this->handler = handler;
+void GadgetSwitcher::setHandler(Handler handler) {
+  this->handler = handler;
 }
 
 void GadgetSwitcher::selectGadget(uint8_t index) {
@@ -68,6 +69,7 @@ void GadgetSwitcher::allOff() {
     pcf8574.write(pin, LOW);
   }
   activeGadget = ALL_OFF;
+  wifiController.configureClient(UNDEFINED_CLIENT_ID);
 }
 
 int8_t GadgetSwitcher::getActiveGadget() const {

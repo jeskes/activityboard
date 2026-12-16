@@ -29,4 +29,6 @@ class StoryGadget : public GadgetBase, public CoreStatusHandler {
 
   bool resetPending = true;
   void startStory(StoryId id);
+
+  void handleInput(Input input);
 };

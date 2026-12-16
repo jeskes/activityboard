@@ -59,17 +59,7 @@ void StoryGadget::loop() {
       core.displayImage(STARTUP_IMAGE);
     }
     Input input = inputController.get();
-    if (input == StdInput::START) {
-      LOG("started");
-      selectionController.run();
-      resetPending = true;
-    }
-    else if (input >= StdInput::NUM_1 && (int)input <= definition.storiesCount) {
-      LOG("story %d selected", input);
-      resetPending = true;
-      StoryId storyId = definition.getStoryId((int)input - 1);
-      startStory(storyId);
-    }
+    handleInput(input);
   }
 
   digitalWrite(SELECTING_LED, selectionController.isBusy() ? HIGH : LOW);
@@ -105,5 +95,24 @@ void StoryGadget::startStory(StoryId id) {
   }
 }
 
+void StoryGadget::handleInput(Input input) {
+  if (input == StdInput::START) {
+    LOG("started");
+    selectionController.run();
+    resetPending = true;
+  }
+  else if (input >= StdInput::NUM_1 && (int)input <= definition.storiesCount) {
+    LOG("story %d selected", input);
+    resetPending = true;
+    StoryId storyId = definition.getStoryId((int)input - 1);
+    startStory(storyId);
+  }
+}
+
 void StoryGadget::handleCoreStatus(CoreStatus coreStatus) {
+  if (coreStatus.webState.active) {
+    if (coreStatus.webState.input) {
+      handleInput(coreStatus.webState.input);
+    }
+  }
 }

@@ -22,15 +22,17 @@ WifiController::WifiController(ClientContexts contexts)
 void WifiController::setup() {
   server.on("/", [&]() { handleRoot(); });
 
-  server.on(UriBraces("/{}/{}"), [&]() {
-    String s = "/";
-    s.concat(server.pathArg(0));
-    s.concat("/images/");
-    s.concat(server.pathArg(1));
-    handleImage(s.c_str());
+  server.onNotFound([&]() {
+    String uri = server.uri();
+    if (uri.endsWith(".jpg")) {
+      handleImage(uri.c_str());
+      return;
+    }
   });
 
   webSocket.onEvent([&](uint8_t num, WStype_t type, uint8_t* payload, size_t length) { webSocketEvent(num, type, payload, length); });
+
+  LOG("initialized wifi controller");
 }
 
 void WifiController::setHandler(WifiStateChangeHandler handler) {
@@ -48,6 +50,7 @@ WebState WifiController::fetchState() {
 }
 
 void WifiController::configureClient(ClientId client) {
+  LOG("cconfigure client: %d, connected-socked=%d", client, webSocketConnected);
   this->client = client;
   if (webSocketConnected) {
     sendWebConfig();
@@ -190,15 +193,21 @@ void WifiController::webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload
 }
 
 void WifiController::sendWebConfig() {
-  if (!webSocketConnected || !client) {
-    LOG("no websocket connection or client");
+  if (!webSocketConnected) {
+    LOG("no websocket connection");
+    return;
+  }
+
+  if (!client) {
+    LOG("send reset to connected websocket");
+    webSocket.sendTXT(webSocketNumber, "RESET");
     return;
   }
 
   LOG("send webconfig: socket=%d, client=%02d", webSocketNumber, client);
 
   char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%02d/website/config.json", client);
+  sprintf(path, "/%02d/website/webconfig.json", client);
   File configFile = SD.open(path, FILE_READ);
   if (!configFile) {
     LOG("config.json not found : path=%s", path);
