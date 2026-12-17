@@ -6,7 +6,8 @@ ActivityLogger activityLogger;
 
 void ActivityLogger::setup() {
   Serial.begin(SERIAL_BAUD);
-  while (!Serial) {
+  unsigned long t = millis();
+  while (!Serial && ((millis() - t) < 500)) {
     delay(50);
   }
   LOG("logger started");
