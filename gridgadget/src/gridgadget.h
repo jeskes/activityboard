@@ -29,9 +29,11 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   GridDef gridDef;
   int selectedCol;
   int selectedRow;
+  unsigned long lastJoyMove;
 
   void initGrid( const char* rfid);
   void handleInput(Input input);
+  void updateJoystick();
   void changeCol(bool next);
   void changeRow(bool next);
 

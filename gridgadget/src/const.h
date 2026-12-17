@@ -12,8 +12,8 @@ inline constexpr uint8_t ENTER_BUTTON_PIN = 6;
 inline constexpr uint8_t CHALLENGE_BUTTON_PIN = 7;
 
 /* irq pins */
-inline constexpr uint8_t CORE_STATUS_IRQ = 1;
-inline constexpr uint8_t BUTTONS_IRQ = 0;
+inline constexpr uint8_t BUTTONS_IRQ = 20;
+inline constexpr uint8_t CORE_STATUS_IRQ = 21;
 
 /* image identifiers */
 inline constexpr ImagePath STARTUP_IMAGE = "images/startup.jpg";
@@ -36,6 +36,10 @@ inline constexpr uint8_t RC522_MISO = 6;
 inline constexpr uint8_t RC522_SCK = 7;
 inline constexpr uint8_t RC522_SS = 8;
 inline constexpr uint8_t RC522_RST = 10;
+
+/* joystick pins */
+inline constexpr uint8_t JOYSTICK_X = 0;
+inline constexpr uint8_t JOYSTICK_Y = 2;
 
 /* input extension */
 namespace GridGadgetInput {

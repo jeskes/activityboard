@@ -50,7 +50,8 @@ GridGadget::GridGadget()
       rowIndicators(ROW_INDICATORS_ID),
       inputController(colIndicators),
       selectedCol(-1),
-      selectedRow(-1) {
+      selectedRow(-1),
+      lastJoyMove(0) {
 }
 
 void GridGadget::setup() {
@@ -127,6 +128,44 @@ void GridGadget::handleInput(Input input) {
       break;
     default:
       break;
+  }
+}
+
+void GridGadget::updateJoystick() {
+  int rawX = analogRead(JOYSTICK_X);
+  int rawY = analogRead(JOYSTICK_Y);
+
+  int8_t dirX = 0;
+  int8_t dirY = 0;
+
+  if (rawX < 800) {
+    dirX = -1;  // links
+  }
+  else if (rawX > 3200) {
+    dirX = 1;  // rechts
+  }
+
+  if (rawY < 800) {
+    dirY = -1;  // oben
+  }
+  else if (rawY > 3200) {
+    dirY = 1;  // unten
+  }
+
+  if (dirX == 0 && dirY == 0) {
+    lastJoyMove = 0;
+    return;
+  }
+
+  unsigned long now = millis();
+  if (lastJoyMove == 0 || (now - lastJoyMove >= 320)) {
+    lastJoyMove = now;
+    if (dirX != 0) {
+      changeCol(dirX > 0);
+    }
+    if (dirY != 0) {
+      changeRow(dirY > 0);
+    }
   }
 }
 
