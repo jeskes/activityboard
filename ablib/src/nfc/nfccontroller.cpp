@@ -3,7 +3,6 @@
 
 #include <base/base.h>
 
-
 NfcController::NfcController(uint8_t rst)
     : mfrc522(rst),
       currentUID{0},
@@ -20,13 +19,16 @@ NfcController::NfcController(uint8_t ss, uint8_t rst)
 
 bool NfcController::setup() {
   LOG("initialize mfrc522...");
-  
+
   delay(200);
   mfrc522.PCD_Init();
   delay(200);
 
-  bool success = mfrc522.PCD_PerformSelfTest();
-  LOG("rfid reader initialized: status=%s", success ? "ok" : "failed");
+  byte v = mfrc522.PCD_ReadRegister(mfrc522.VersionReg);
+  byte tx = mfrc522.PCD_ReadRegister(mfrc522.TxControlReg);
+
+  bool success = (v != 0x00 && v != 0xFF && (tx & 0x03) == 0x03);
+  LOG("mfrc522 check: success=%d, version=0x%02X, TxControlReg=0x%02X", success, v, tx);
 
   return success;
 }

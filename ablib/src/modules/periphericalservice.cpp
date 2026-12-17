@@ -7,8 +7,8 @@ PeriphericalService::PeriphericalService() {
   requestQueue.setHandler(this);
 }
 
-void PeriphericalService::setup(uint8_t module) {
-  activityBoard.setup(module);
+void PeriphericalService::setup(uint8_t module, uint8_t sda, uint8_t scl) {
+  activityBoard.setupSlave(module, sda, scl);
   Wire.onReceive(onReceive);
   LOG("peripherical service initialized: id=%d.", module);
 }

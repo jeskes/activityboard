@@ -8,7 +8,7 @@ class PeriphericalService : public BaseRequestHandler {
  public:
   PeriphericalService();
 
-  virtual void setup(ModuleId module);
+  virtual void setup(ModuleId module, uint8_t sda = WIRE_SDA, uint8_t scl = WIRE_SCL);
   virtual void loop();
 
   virtual void processRequest(BaseRequest* request) = 0;

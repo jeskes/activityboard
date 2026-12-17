@@ -6,8 +6,9 @@
 #include <nfc/nfccontroller.h>
 
 #include "rfidmap.h"
+#include "inputcontroller.h"
 
-class GridGadget : public GadgetBase, public CoreStatusHandler, public ExpansionHandler {
+class GridGadget : public GadgetBase, public CoreStatusHandler {
  public:
   GridGadget();
 
@@ -15,8 +16,6 @@ class GridGadget : public GadgetBase, public CoreStatusHandler, public Expansion
   void loop();
 
   void handleCoreStatus(CoreStatus status) override;
-  void onExpansionButtonPress(uint8_t address, uint8_t pin) override;
-  void onExpansionButtonLongPressed(uint8_t address, uint8_t pin) override;
 
  private:
   ActivityCoreClient core;
@@ -26,24 +25,25 @@ class GridGadget : public GadgetBase, public CoreStatusHandler, public Expansion
   char currentRfid[RFID_BUFFER_SIZE];
   void setCurrentRfid(const char* rfid);
 
-  ExpansionController colButtons;
-  ExpansionController rowButtons;
   ExpansionController colIndicators;
   ExpansionController rowIndicators;
+  InputController inputController;
+
+  void handleInput(Input input);
+  void changeCol(bool next);
+  void changeRow(bool next);
 
   int selectedCol;
   int selectedRow;
-
-  void colButtonPress(uint8_t idx);
-  void rowButtonPress(uint8_t idx);
 
   void clearCol();
   void clearRow();
   void clearBoth();
 
-  bool colSelected();
-  bool rowSelected();
-  bool bothSelected();
+  bool isColSelected();
+  bool isRowSelected();
+  bool areBothSelected();
 
   void executeAction();
+  void startChallenge();
 };

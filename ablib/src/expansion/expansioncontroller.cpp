@@ -107,12 +107,17 @@ void ExpansionController::internalLoop(bool read) {
   lastButtonState = buttonState;
 }
 
+uint8_t ExpansionController::getAddress() {
+  return pcf8574.getAddress();
+}
+
 void ExpansionController::showLed(uint8_t pin, bool on) {
   if (buttonPins & (1 << pin)) {
     LOG("cannot switch led on button pin");
     return;
   }
   // inverted : HIGH = off, LOW = on)
+  LOG("show LED: pin=%d, on=%d", on)
   pcf8574.write(pin, on ? LOW : HIGH);
 }
 

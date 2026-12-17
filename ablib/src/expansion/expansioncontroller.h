@@ -16,6 +16,7 @@ class ExpansionController {
   void showLed(uint8_t pin, bool on);
   void toggleLed(uint8_t pin);
   void registerButton(uint8_t pin);
+  uint8_t getAddress();
 
   static void setup(ExpansionHandler* handler = nullptr, uint8_t irq = 0xFF);
   static void loop();

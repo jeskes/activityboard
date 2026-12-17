@@ -186,9 +186,9 @@ inline constexpr const char* MAINTENANCE_HOST_SOUND = "sound";
 
 class ActivityBoard {
  public:
-  void setup();
-  void setup(ModuleId moduleId);
-  void clearI2CBus(uint8_t sda, uint8_t scl);
+  void setupMaster( uint8_t sda = WIRE_SDA, uint8_t scl = WIRE_SCL);
+  void setupSlave(ModuleId moduleId, uint8_t sda = WIRE_SDA, uint8_t scl = WIRE_SCL);
+  void clearI2CBus(uint8_t sda = WIRE_SDA, uint8_t scl = WIRE_SCL);
 };
 
 extern ActivityBoard activityBoard;
