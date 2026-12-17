@@ -117,7 +117,6 @@ void ExpansionController::showLed(uint8_t pin, bool on) {
     return;
   }
   // inverted : HIGH = off, LOW = on)
-  LOG("show LED: pin=%d, on=%d", on)
   pcf8574.write(pin, on ? LOW : HIGH);
 }
 
