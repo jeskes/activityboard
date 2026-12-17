@@ -2,11 +2,50 @@
 
 #include "const.h"
 
+using GridLightsOn = uint8_t[];
+using GridLightsDef = GridLightsOn*[];
+
+GridLightsOn lights2Cols0 = {1, 0xFF};
+GridLightsOn lights2Cols1 = {4, 0xFF};
+GridLightsDef lights2Cols = {&lights2Cols0, &lights2Cols1};
+
+GridLightsOn lights3Cols0 = {0, 0xFF};
+GridLightsOn lights3Cols1 = {2, 0xFF};
+GridLightsOn lights3Cols2 = {4, 0xFF};
+GridLightsDef lights3Cols = {&lights3Cols0, &lights3Cols1, &lights3Cols2};
+
+GridLightsOn lights6Cols0 = {0, 0xFF};
+GridLightsOn lights6Cols1 = {1, 0xFF};
+GridLightsOn lights6Cols2 = {2, 0xFF};
+GridLightsOn lights6Cols3 = {3, 0xFF};
+GridLightsOn lights6Cols4 = {4, 0xFF};
+GridLightsOn lights6Cols5 = {5, 0xFF};
+GridLightsDef lights6Cols = {&lights6Cols0, &lights6Cols1, &lights6Cols2, &lights6Cols3, &lights6Cols4, &lights6Cols5};
+
+GridLightsDef* lightsCols[] = {nullptr, nullptr, &lights2Cols, &lights3Cols, nullptr, nullptr, &lights6Cols};
+
+GridLightsOn lights2Rows0 = {1, 0xFF};
+GridLightsOn lights2Rows1 = {3, 0xFF};
+GridLightsDef lights2Rows = {&lights2Rows0, &lights2Rows1};
+
+GridLightsOn lights3Rows0 = {0, 0xFF};
+GridLightsOn lights3Rows1 = {2, 0xFF};
+GridLightsOn lights3Rows2 = {4, 0xFF};
+GridLightsDef lights3Rows = {&lights3Rows0, &lights3Rows1, &lights3Rows2};
+
+GridLightsOn lights5Rows0 = {0, 0xFF};
+GridLightsOn lights5Rows1 = {1, 0xFF};
+GridLightsOn lights5Rows2 = {2, 0xFF};
+GridLightsOn lights5Rows3 = {3, 0xFF};
+GridLightsOn lights5Rows4 = {4, 0xFF};
+GridLightsDef lights5Rows = {&lights5Rows0, &lights5Rows1, &lights5Rows2, &lights5Rows3, &lights5Rows4};
+
+GridLightsDef* lightsRows[] = {nullptr, nullptr, &lights2Rows, &lights3Rows, nullptr, &lights5Rows};
+
 GridGadget::GridGadget()
     : core(GRIDGADGET_ID),
       rfidMap(core),
       nfc(RC522_SS, RC522_RST),
-      currentRfid{0},
       colIndicators(COL_INDICATORS_ID),
       rowIndicators(ROW_INDICATORS_ID),
       inputController(colIndicators),
@@ -22,8 +61,6 @@ void GridGadget::setup() {
   bool success = true;
   success &= nfc.setup();
 
-  // SPI.begin(RC522_SCK, RC522_MISO, RC522_MOSI, RC522_SS);
-
   core.setup(CORE_STATUS_IRQ);
 
   core.init(STARTUP_IMAGE);
@@ -31,7 +68,6 @@ void GridGadget::setup() {
   core.setStatusHandler(this);
 
   rfidMap.setup();
-  setCurrentRfid("rfidid");
 
   ExpansionController::setup();
   inputController.setup();
@@ -46,17 +82,24 @@ void GridGadget::loop() {
 
   RfidId rfid = nfc.loop();
   if (rfid) {
-    LOG("rfid...: %s", rfid);
+    initGrid(rfid);
   }
 
-  Input input = inputController.get();
-  if (input != StdInput::NONE) {
-    handleInput(input);
+  if (gridDef.isValid()) {
+    Input input = inputController.get();
+    if (input != StdInput::NONE) {
+      handleInput(input);
+    }
   }
 }
 
-void GridGadget::setCurrentRfid(const char* rfid) {
-  strcpy(currentRfid, rfid);
+void GridGadget::initGrid(RfidId rfid) {
+  if (strcmp(gridDef.rfid, rfid)) {
+    gridDef = rfidMap.getGridDef(rfid);
+    selectedCol = -1;
+    selectedRow = -1;
+    indicateSelection();
+  }
 }
 
 void GridGadget::handleInput(Input input) {
@@ -75,7 +118,7 @@ void GridGadget::handleInput(Input input) {
       changeRow(true);
       break;
     case GridGadgetInput::ENTER_SELECTION:
-      if (areBothSelected()) {
+      if (areBothSelected() && gridDef.isValid()) {
         executeAction();
       }
       break;
@@ -88,44 +131,58 @@ void GridGadget::handleInput(Input input) {
 }
 
 void GridGadget::changeCol(bool next) {
-  clearCol();
   if (selectedCol < 0) {
     selectedCol = 0;
   }
   else {
-    selectedCol = (selectedCol + (next ? 1 : -1) + GRID_COLS) % GRID_COLS;
+    selectedCol = (selectedCol + (next ? 1 : -1) + gridDef.cols) % gridDef.cols;
   }
   LOG("selected col: %d", selectedCol);
-  colIndicators.showLed(selectedCol, true);
+  indicateSelection();
 }
 
 void GridGadget::changeRow(bool next) {
-  clearRow();
   if (selectedRow < 0) {
     selectedRow = 0;
   }
   else {
-    selectedRow = (selectedRow + (next ? 1 : -1) + GRID_ROWS) % GRID_ROWS;
+    selectedRow = (selectedRow + (next ? 1 : -1) + gridDef.rows) % gridDef.rows;
   }
   LOG("selected row: %d", selectedRow);
-  rowIndicators.showLed(selectedRow, true);
+  indicateSelection();
 }
 
-void GridGadget::clearCol() {
+void GridGadget::indicateSelection() {
   for (size_t idx = 0; idx < GRID_COLS; idx++) {
     colIndicators.showLed(idx, false);
   }
-}
-
-void GridGadget::clearRow() {
   for (size_t idx = 0; idx < GRID_ROWS; idx++) {
     rowIndicators.showLed(idx, false);
   }
-}
-
-void GridGadget::clearBoth() {
-  clearCol();
-  clearRow();
+  if (gridDef.isValid()) {
+    if (selectedCol >= 0) {
+      GridLightsDef* lightsDef = lightsCols[gridDef.cols];
+      if (lightsDef) {
+        uint8_t* on = *(*lightsDef)[selectedCol];
+        while (*on != 0xFF) {
+          LOG("switch led on: pin=%d", *on);
+          colIndicators.showLed(*on, true);
+          on++;
+        }
+      }
+    }
+    if (selectedRow >= 0) {
+      GridLightsDef* lightsDef = lightsRows[gridDef.rows];
+      if (lightsDef) {
+        uint8_t* on = *(*lightsDef)[selectedRow];
+        while (*on != 0xFF) {
+          LOG("switch led on: pin=%d", *on);
+          rowIndicators.showLed(*on, true);
+          on++;
+        }
+      }
+    }
+  }
 }
 
 bool GridGadget::isColSelected() {
@@ -142,12 +199,9 @@ bool GridGadget::areBothSelected() {
 
 void GridGadget::executeAction() {
   LOG("execute action");
-  const char* folder = rfidMap.getFolder(currentRfid);
-  if (folder) {
-    char path[PATH_BUFFER_SIZE];
-    sprintf(path, "/%s/%01d%01d", folder, selectedRow, selectedCol);
-    core.playTrack(path);
-  }
+  char path[PATH_BUFFER_SIZE];
+  sprintf(path, "/%d/%01d%01d", gridDef.folder, selectedRow, selectedCol);
+  core.playTrack(path);
 }
 
 void GridGadget::startChallenge() {

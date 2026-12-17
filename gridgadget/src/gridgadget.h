@@ -22,23 +22,20 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   RfidMap rfidMap;
   NfcController nfc;
 
-  char currentRfid[RFID_BUFFER_SIZE];
-  void setCurrentRfid(const char* rfid);
-
   ExpansionController colIndicators;
   ExpansionController rowIndicators;
   InputController inputController;
 
+  GridDef gridDef;
+  int selectedCol;
+  int selectedRow;
+
+  void initGrid( const char* rfid);
   void handleInput(Input input);
   void changeCol(bool next);
   void changeRow(bool next);
 
-  int selectedCol;
-  int selectedRow;
-
-  void clearCol();
-  void clearRow();
-  void clearBoth();
+  void indicateSelection();
 
   bool isColSelected();
   bool isRowSelected();

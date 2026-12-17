@@ -1,35 +1,38 @@
 #include "rfidmap.h"
 
-#include <ini/iniparser.h>
-
 RfidMap::RfidMap(ActivityCoreClient& core)
     : core(core) {
 }
 
 void RfidMap::setup() {
-  DataStream stream = core.readData("config.ini");
-  char buffer[PRINT_BUFFER_SIZE];
-  IniParser parser(buffer, sizeof(buffer));
-  parser.parseStream(this, stream, [](void* context, const char* section, const char* key, const char* value) { ((RfidMap*)context)->addEntry(key, value); });
-
+  DataStream stream = core.readData("grids.json");
+  DeserializationError error = deserializeJson(document, stream);
+  if (error) {
+    LOG("cannot load grids.json: error=%s", error.c_str());
+    return;
+  }
   stream.close();
+
+  LOG("grid definitions loaded");
+  Serial.println();
+  serializeJsonPretty(document, Serial);
+  Serial.println();
 }
 
-void RfidMap::addEntry(const char* rfid, const char* folder) {
-  for (size_t idx = 0; idx < sizeof(entries) / sizeof(RfidEntry); idx++) {
-    if (!*entries[idx].rfid) {
-      strcpy(entries[idx].rfid, rfid);
-      strcpy(entries[idx].folder, folder);
-      break;
-    }
+GridDef RfidMap::getGridDef(const char* rfid) {
+  GridDef def;
+  JsonObject entry = document[rfid].as<JsonObject>();
+  if (!entry.isNull()) {
+    strcpy(def.rfid, rfid);
+    def.folder = entry["folder"].as<uint8_t>();
+    def.cols = entry["cols"].as<uint8_t>();
+    def.rows = entry["rows"].as<uint8_t>();
   }
-}
-
-const char* RfidMap::getFolder(const char* rfid) {
-  for (size_t idx = 0; idx < sizeof(entries) / sizeof(RfidEntry); idx++) {
-    if (strcmp(entries[idx].rfid, rfid) == 0) {
-      return entries[idx].folder;
-    }
+  if (!def.isValid()) {
+    LOG("grid-def is not valid: rfid=%s", rfid);
   }
-  return nullptr;
+  else {
+    LOG("grid-def: rfid=%s, folder=%d, cols=%d, rows=%d", rfid, def.folder, def.cols, def.rows);
+  }
+  return def;
 }

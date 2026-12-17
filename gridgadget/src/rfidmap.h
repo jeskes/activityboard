@@ -1,10 +1,16 @@
 #pragma once
-
+#include <ArduinoJson.h>
 #include <modules/coreclient.h>
 
-struct RfidEntry {
-  char rfid[RFID_BUFFER_SIZE] = {0};
-  char folder[3] = {0};
+struct GridDef {
+  char rfid[RFID_BUFFER_SIZE];
+  uint8_t folder = 0;
+  uint8_t cols = 0;
+  uint8_t rows = 0;
+
+  bool isValid() {
+    return folder && folder && cols && rows;
+  }
 };
 
 class RfidMap {
@@ -12,11 +18,9 @@ class RfidMap {
   RfidMap(ActivityCoreClient& core);
   void setup();
 
-  const char* getFolder(const char* rfid);
+  GridDef getGridDef(RfidId rfid);
 
  private:
+  JsonDocument document;
   ActivityCoreClient& core;
-  RfidEntry entries[5];
-
-  void addEntry(const char* rfid, const char* folder);
 };
