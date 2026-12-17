@@ -36,6 +36,16 @@ bool NfcController::setup() {
 RfidId NfcController::loop() {
   RfidId rfidId = nullptr;
 
+  static unsigned long lastHealthCheck = 0;
+  if (millis() - lastHealthCheck > 2000) {
+    lastHealthCheck = millis();
+    byte tx = mfrc522.PCD_ReadRegister(mfrc522.TxControlReg);
+    if ((tx & 0x03) != 0x03) {
+      LOG("mfrc522 antenna off (0x%02X) -> re-initializing!", tx);
+      mfrc522.PCD_Init();
+    }
+  }
+
   if (millis() - lastCheckTime > 250) {
     lastCheckTime = millis();
 
