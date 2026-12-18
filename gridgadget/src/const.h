@@ -6,14 +6,18 @@
 inline constexpr ClientId GRIDGADGET_ID = 14;
 
 inline constexpr uint8_t COL_INDICATORS_ID = GADGET_EXPANSION_ID;
-inline constexpr uint8_t ROW_INDICATORS_ID = GADGET_EXPANSION_ID0;
-
 inline constexpr uint8_t ENTER_BUTTON_PIN = 6;
 inline constexpr uint8_t CHALLENGE_BUTTON_PIN = 7;
+
+inline constexpr uint8_t ROW_INDICATORS_ID = GADGET_EXPANSION_ID0;
+inline constexpr uint8_t CHALLENGE_LED_PIN = 7;
 
 /* irq pins */
 inline constexpr uint8_t BUTTONS_IRQ = 20;
 inline constexpr uint8_t CORE_STATUS_IRQ = 21;
+
+/* noise pin for random */
+inline constexpr uint8_t NOISE_PIN = 2;
 
 /* image identifiers */
 inline constexpr ImagePath STARTUP_IMAGE = "images/startup.jpg";
@@ -50,3 +54,13 @@ inline constexpr Input NEXT_COL = StdInput::CUSTOM + 3;
 inline constexpr Input PREV_ROW = StdInput::CUSTOM + 4;
 inline constexpr Input NEXT_ROW = StdInput::CUSTOM + 5;
 }  // namespace GridGadgetInput
+
+/* statemachine */
+enum class PlayingState {
+  INITIAL,
+  CHALLENGE_STARTING,
+  CHALLENGE_STARTED,
+};
+
+/* automatically close challenge after 1 min */
+inline constexpr unsigned long CHALLENGE_TIMEOUT = 60000;

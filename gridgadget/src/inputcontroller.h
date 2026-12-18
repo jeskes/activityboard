@@ -15,7 +15,11 @@ class InputController : public ExpansionHandler {
   void onExpansionButtonLongPressed(uint8_t address, uint8_t pin) override;
 
  private:
-  Input button;
   ActivityNumpadClient numpad;
   ExpansionController& colExpansion;
+
+  Input pendingInput;
+
+  void updateJoystick();
+  unsigned long lastJoystickMove;
 };

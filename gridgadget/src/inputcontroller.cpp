@@ -3,8 +3,9 @@
 #include "const.h"
 
 InputController::InputController(ExpansionController& colExpansion)
-    : button(StdInput::NONE),
-      colExpansion(colExpansion) {
+    : colExpansion(colExpansion),
+      pendingInput(StdInput::NONE),
+      lastJoystickMove(0) {
 }
 
 void InputController::setup() {
@@ -15,9 +16,11 @@ void InputController::setup() {
 }
 
 Input InputController::get() {
-  if (button != StdInput::NONE) {
-    Input in = button;
-	button = StdInput::NONE;
+  // updateJoystick();
+
+  if (pendingInput != StdInput::NONE) {
+    Input in = pendingInput;
+    pendingInput = StdInput::NONE;
     return in;
   }
 
@@ -53,10 +56,10 @@ void InputController::onExpansionButtonPress(uint8_t address, uint8_t pin) {
   if (address == colExpansion.getAddress()) {
     switch (pin) {
       case ENTER_BUTTON_PIN:
-        button = GridGadgetInput::ENTER_SELECTION;
+        pendingInput = GridGadgetInput::ENTER_SELECTION;
         break;
       case CHALLENGE_BUTTON_PIN:
-        button = GridGadgetInput::START_CHALLENGE;
+        pendingInput = GridGadgetInput::START_CHALLENGE;
         break;
       default:
         break;
@@ -66,4 +69,44 @@ void InputController::onExpansionButtonPress(uint8_t address, uint8_t pin) {
 
 void InputController::onExpansionButtonLongPressed(uint8_t address, uint8_t pin) {
   onExpansionButtonPress(address, pin);
+}
+
+void InputController::updateJoystick() {
+  int rawX = analogRead(JOYSTICK_X);
+  int rawY = analogRead(JOYSTICK_Y);
+
+  int8_t dirX = 0;
+  int8_t dirY = 0;
+
+  if (rawX < 800) {
+    dirX = -1;  // links
+  }
+  else if (rawX > 3200) {
+    dirX = 1;  // rechts
+  }
+
+  if (rawY < 800) {
+    dirY = -1;  // oben
+  }
+  else if (rawY > 3200) {
+    dirY = 1;  // unten
+  }
+
+  if (dirX == 0 && dirY == 0) {
+    lastJoystickMove = 0;
+    return;
+  }
+
+  unsigned long now = millis();
+  if (lastJoystickMove == 0 || (now - lastJoystickMove >= 320)) {
+    lastJoystickMove = now;
+    /* optionally 'push' both inputs and use a peningInput buffer... */
+    if (dirX != 0) {
+      pendingInput = dirX > 0 ? GridGadgetInput::NEXT_COL : GridGadgetInput::PREV_COL;
+    }
+    else if (dirY != 0) {
+      pendingInput = dirY > 0 ? GridGadgetInput::NEXT_ROW : GridGadgetInput::PREV_ROW;
+      ;
+    }
+  }
 }
