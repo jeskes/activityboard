@@ -76,7 +76,7 @@ void GridGadget::setup() {
   ExpansionController::setup();
   inputController.setup();
 
-  randomSeed(analogRead(NOISE_PIN));
+  randomSeed(esp_random());
 
   LOG("Grid Gadget started: success=%d", success);
 }

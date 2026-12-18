@@ -16,9 +16,6 @@ inline constexpr uint8_t CHALLENGE_LED_PIN = 7;
 inline constexpr uint8_t BUTTONS_IRQ = 20;
 inline constexpr uint8_t CORE_STATUS_IRQ = 21;
 
-/* noise pin for random */
-inline constexpr uint8_t NOISE_PIN = 2;
-
 /* image identifiers */
 inline constexpr ImagePath STARTUP_IMAGE = "images/startup.jpg";
 
