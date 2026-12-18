@@ -16,7 +16,7 @@ void InputController::setup() {
 }
 
 Input InputController::get() {
-  // updateJoystick();
+  updateJoystick();
 
   if (pendingInput != StdInput::NONE) {
     Input in = pendingInput;
@@ -98,7 +98,7 @@ void InputController::updateJoystick() {
   }
 
   unsigned long now = millis();
-  if (lastJoystickMove == 0 || (now - lastJoystickMove >= 320)) {
+  if (lastJoystickMove == 0 || (now - lastJoystickMove >= 500)) {
     lastJoystickMove = now;
     /* optionally 'push' both inputs and use a peningInput buffer... */
     if (dirX != 0) {
