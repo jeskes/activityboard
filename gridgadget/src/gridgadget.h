@@ -5,9 +5,9 @@
 #include <modules/gadget.h>
 #include <nfc/nfccontroller.h>
 
-#include "rfidmap.h"
-#include "inputcontroller.h"
 #include "const.h"
+#include "inputcontroller.h"
+#include "rfidmap.h"
 
 class GridGadget : public GadgetBase, public CoreStatusHandler {
  public:
@@ -18,6 +18,12 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
 
   void handleCoreStatus(CoreStatus status) override;
 
+  enum class State {
+    EXPLORE,
+    CHALLENGE_STARTING,
+    CHALLENGE_STARTED,
+  };
+
  private:
   ActivityCoreClient core;
   RfidMap rfidMap;
@@ -27,9 +33,9 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   ExpansionController rowIndicators;
   InputController inputController;
 
-  PlayingState state;
-  void enterState(PlayingState state);
-  
+  State state;
+  void enterState(State state);
+
   GridDef gridDef;
   int selectedRow;
   int selectedCol;
@@ -40,8 +46,7 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   int challengedRow;
   int challengedCol;
 
-
-  void initGrid( const char* rfid);
+  void initGrid(const char* rfid);
   void handleInput(Input input);
   void changeCol(bool next);
   void changeRow(bool next);

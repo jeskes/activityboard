@@ -1,44 +1,16 @@
 #include "gridgadget.h"
 
-using GridLightsOn = uint8_t[];
-using GridLightsDef = GridLightsOn*[];
+using GridLightsDef = uint8_t[];
 
-GridLightsOn lights2Cols0 = {1, 0xFF};
-GridLightsOn lights2Cols1 = {4, 0xFF};
-GridLightsDef lights2Cols = {&lights2Cols0, &lights2Cols1};
-
-GridLightsOn lights3Cols0 = {0, 0xFF};
-GridLightsOn lights3Cols1 = {2, 0xFF};
-GridLightsOn lights3Cols2 = {4, 0xFF};
-GridLightsDef lights3Cols = {&lights3Cols0, &lights3Cols1, &lights3Cols2};
-
-GridLightsOn lights6Cols0 = {0, 0xFF};
-GridLightsOn lights6Cols1 = {1, 0xFF};
-GridLightsOn lights6Cols2 = {2, 0xFF};
-GridLightsOn lights6Cols3 = {3, 0xFF};
-GridLightsOn lights6Cols4 = {4, 0xFF};
-GridLightsOn lights6Cols5 = {5, 0xFF};
-GridLightsDef lights6Cols = {&lights6Cols0, &lights6Cols1, &lights6Cols2, &lights6Cols3, &lights6Cols4, &lights6Cols5};
-
-GridLightsDef* lightsCols[] = {nullptr, nullptr, &lights2Cols, &lights3Cols, nullptr, nullptr, &lights6Cols};
-
-GridLightsOn lights2Rows0 = {1, 0xFF};
-GridLightsOn lights2Rows1 = {3, 0xFF};
-GridLightsDef lights2Rows = {&lights2Rows0, &lights2Rows1};
-
-GridLightsOn lights3Rows0 = {0, 0xFF};
-GridLightsOn lights3Rows1 = {2, 0xFF};
-GridLightsOn lights3Rows2 = {4, 0xFF};
-GridLightsDef lights3Rows = {&lights3Rows0, &lights3Rows1, &lights3Rows2};
-
-GridLightsOn lights5Rows0 = {0, 0xFF};
-GridLightsOn lights5Rows1 = {1, 0xFF};
-GridLightsOn lights5Rows2 = {2, 0xFF};
-GridLightsOn lights5Rows3 = {3, 0xFF};
-GridLightsOn lights5Rows4 = {4, 0xFF};
-GridLightsDef lights5Rows = {&lights5Rows0, &lights5Rows1, &lights5Rows2, &lights5Rows3, &lights5Rows4};
-
+GridLightsDef lights2Rows = {1, 3};
+GridLightsDef lights3Rows = {0, 2, 4};
+GridLightsDef lights5Rows = {0, 1, 2, 3, 4};
 GridLightsDef* lightsRows[] = {nullptr, nullptr, &lights2Rows, &lights3Rows, nullptr, &lights5Rows};
+
+GridLightsDef lights2Cols = {1, 4};
+GridLightsDef lights3Cols = {0, 2, 4};
+GridLightsDef lights6Cols = {0, 1, 2, 3, 4, 5};
+GridLightsDef* lightsCols[] = {nullptr, nullptr, &lights2Cols, &lights3Cols, nullptr, nullptr, &lights6Cols};
 
 GridGadget::GridGadget()
     : core(GRIDGADGET_ID),
@@ -47,7 +19,7 @@ GridGadget::GridGadget()
       colIndicators(COL_INDICATORS_ID),
       rowIndicators(ROW_INDICATORS_ID),
       inputController(colIndicators),
-      state(PlayingState::INITIAL),
+      state(State::EXPLORE),
       selectedRow(-1),
       selectedCol(-1),
       challengeStarted(0),
@@ -96,8 +68,13 @@ void GridGadget::loop() {
     if (input != StdInput::NONE) {
       handleInput(input);
     }
-    if (state != PlayingState::INITIAL) {
-      indicateChallenge();
+    if (state != State::EXPLORE) {
+      if (millis() > challengeStarted + CHALLENGE_TIMEOUT) {
+        enterState(State::EXPLORE);
+      }
+      else {
+        indicateChallenge();
+      }
     }
   }
 }
@@ -105,7 +82,7 @@ void GridGadget::loop() {
 void GridGadget::initGrid(RfidId rfid) {
   gridDef = rfidMap.getGridDef(rfid);
   playGridStartupTrack();
-  enterState(PlayingState::INITIAL);
+  enterState(State::EXPLORE);
 }
 
 void GridGadget::handleInput(Input input) {
@@ -169,30 +146,24 @@ void GridGadget::indicateSelection() {
     if (selectedCol >= 0) {
       GridLightsDef* lightsDef = lightsCols[gridDef.cols];
       if (lightsDef) {
-        uint8_t* on = *(*lightsDef)[selectedCol];
-        while (*on != 0xFF) {
-          LOG("switch led on: pin=%d", *on);
-          colIndicators.showLed(*on, true);
-          on++;
-        }
+        uint8_t on = (*lightsDef)[selectedCol];
+        LOG("switch led on: pin=%d", on);
+        colIndicators.showLed(on, true);
       }
     }
     if (selectedRow >= 0) {
       GridLightsDef* lightsDef = lightsRows[gridDef.rows];
       if (lightsDef) {
-        uint8_t* on = *(*lightsDef)[selectedRow];
-        while (*on != 0xFF) {
-          LOG("switch led on: pin=%d", *on);
-          rowIndicators.showLed(*on, true);
-          on++;
-        }
+        uint8_t on = (*lightsDef)[selectedRow];
+        LOG("switch led on: pin=%d", on);
+        rowIndicators.showLed(on, true);
       }
     }
   }
 }
 
 void GridGadget::indicateChallenge() {
-  if (state == PlayingState::INITIAL) {
+  if (state == State::EXPLORE) {
     rowIndicators.showLed(CHALLENGE_LED_PIN, false);
   }
   else {
@@ -218,33 +189,34 @@ bool GridGadget::areBothSelected() {
 
 void GridGadget::executeAction() {
   LOG("execute action");
-  if (state == PlayingState::INITIAL) {
+  if (state == State::EXPLORE) {
     playGridCellTrack(selectedRow, selectedCol);
   }
   else {
     if (selectedRow == challengedRow && selectedCol == challengedCol) {
       playChallengeSuccessTrack();
-      enterState(PlayingState::INITIAL);
+      enterState(State::EXPLORE);
     }
     else {
       playChallengeFailTrack();
+      challengeStarted = millis();
     }
   }
 }
 
 void GridGadget::startChallenge() {
   LOG("start challenge");
-  enterState(PlayingState::CHALLENGE_STARTING);
+  enterState(State::CHALLENGE_STARTING);
 }
 
-void GridGadget::enterState(PlayingState state) {
+void GridGadget::enterState(State state) {
   this->state = state;
   switch (state) {
-    case PlayingState::INITIAL:
+    case State::EXPLORE:
       selectedCol = -1;
       selectedRow = -1;
       break;
-    case PlayingState::CHALLENGE_STARTING:
+    case State::CHALLENGE_STARTING:
       selectedRow = -1;
       selectedCol = -1;
       challengeStarted = millis();
@@ -254,7 +226,7 @@ void GridGadget::enterState(PlayingState state) {
       challengedCol = random(0, gridDef.cols);
       playChallengeStartTrack();
       break;
-    case PlayingState::CHALLENGE_STARTED:
+    case State::CHALLENGE_STARTED:
       challengeStarted = millis();
       playGridCellTrack(challengedRow, challengedCol);
       break;
@@ -266,7 +238,7 @@ void GridGadget::enterState(PlayingState state) {
 void GridGadget::playGridStartupTrack() {
   char path[PATH_BUFFER_SIZE];
   sprintf(path, "/%d/startup", gridDef.folder);
-  core.playTrack(path);
+  core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));
 }
 
 void GridGadget::playChallengeStartTrack() {
@@ -290,19 +262,20 @@ void GridGadget::playChallengeSuccessTrack() {
 void GridGadget::playGridCellTrack(uint8_t row, uint8_t col) {
   char path[PATH_BUFFER_SIZE];
   sprintf(path, "/%d/%01d%01d", gridDef.folder, row, col);
-  core.playTrack(path);
+  core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));
 }
 
 void GridGadget::handleCoreStatus(CoreStatus coreStatus) {
+  LOG("on core status: sound=%d", coreStatus.playerState);
   if (coreStatus.webState.active) {
     if (coreStatus.webState.input) {
       // handleInput(coreStatus.webState.input);
     }
   }
   switch (state) {
-    case PlayingState::CHALLENGE_STARTING:
+    case State::CHALLENGE_STARTING:
       if (coreStatus.playerState == PlayerState::IDLE) {
-        enterState(PlayingState::CHALLENGE_STARTED);
+        enterState(State::CHALLENGE_STARTED);
       }
       break;
     default:

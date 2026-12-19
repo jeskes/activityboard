@@ -13,8 +13,8 @@ inline constexpr uint8_t ROW_INDICATORS_ID = GADGET_EXPANSION_ID0;
 inline constexpr uint8_t CHALLENGE_LED_PIN = 7;
 
 /* irq pins */
-inline constexpr uint8_t BUTTONS_IRQ = 20;
-inline constexpr uint8_t CORE_STATUS_IRQ = 21;
+inline constexpr uint8_t CORE_STATUS_IRQ = 20;
+inline constexpr uint8_t BUTTONS_IRQ = 21;
 
 /* image identifiers */
 inline constexpr ImagePath STARTUP_IMAGE = "images/startup.jpg";
@@ -40,7 +40,7 @@ inline constexpr uint8_t RC522_RST = 10;
 
 /* joystick pins */
 inline constexpr uint8_t JOYSTICK_X = 0;
-inline constexpr uint8_t JOYSTICK_Y = 2;
+inline constexpr uint8_t JOYSTICK_Y = 1;
 
 /* input extension */
 namespace GridGadgetInput {
@@ -51,13 +51,6 @@ inline constexpr Input NEXT_COL = StdInput::CUSTOM + 3;
 inline constexpr Input PREV_ROW = StdInput::CUSTOM + 4;
 inline constexpr Input NEXT_ROW = StdInput::CUSTOM + 5;
 }  // namespace GridGadgetInput
-
-/* statemachine */
-enum class PlayingState {
-  INITIAL,
-  CHALLENGE_STARTING,
-  CHALLENGE_STARTED,
-};
 
 /* automatically close challenge after 1 min */
 inline constexpr unsigned long CHALLENGE_TIMEOUT = 60000;
