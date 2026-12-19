@@ -62,9 +62,9 @@ inline constexpr ParameterId JINGLE_PARAMETER = "jingle";
 inline constexpr TrackPath STARTUP_TRACK = "101";
 
 namespace DiceInput {
-	inline constexpr Input JINGLE = StdInput::CUSTOM + 0;
-	inline constexpr Input NEXT_JINGLE = StdInput::CUSTOM + 1;
-	inline constexpr Input NEXT_GUESS = StdInput::CUSTOM + 2;
-}
+inline constexpr Input JINGLE = StdInput::CUSTOM + 0;
+inline constexpr Input NEXT_JINGLE = StdInput::CUSTOM + 1;
+inline constexpr Input NEXT_GUESS = StdInput::CUSTOM + 2;
+}  // namespace DiceInput
 
 inline constexpr unsigned long WEBINPUT_INTERVAL = 1000;
