@@ -40,13 +40,14 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   int selectedRow;
   int selectedCol;
 
+  bool numberInputIsRow;
   unsigned long challengeStarted;
   bool challengeBlinkOn;
   unsigned long challengeBlinked;
   int challengedRow;
   int challengedCol;
 
-  void initGrid(const char* rfid);
+  void initGrid(RfidId rfid);
   void handleInput(Input input);
   void changeCol(bool next);
   void changeRow(bool next);

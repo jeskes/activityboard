@@ -28,24 +28,23 @@ Input InputController::get() {
   switch (ch) {
     case 'A':
       return GridGadgetInput::ENTER_SELECTION;
-    case 'D':
+    case 'B':
       return GridGadgetInput::START_CHALLENGE;
+    case 'C':
+      return GridGadgetInput::PREV_ROW;
+    case 'D':
+      return GridGadgetInput::NEXT_ROW;
+    case '*':
+      return GridGadgetInput::PREV_COL;
+    case '#':
+      return GridGadgetInput::NEXT_COL;
     default:
       break;
   }
 
   int num = ch - (int)'0';
-  switch (num) {
-    case 2:
-      return GridGadgetInput::PREV_ROW;
-    case 4:
-      return GridGadgetInput::PREV_COL;
-    case 6:
-      return GridGadgetInput::NEXT_COL;
-    case 8:
-      return GridGadgetInput::NEXT_ROW;
-    default:
-      break;
+  if( num >= 1 && num <= 9) {
+	return num;
   }
 
   return StdInput::NONE;

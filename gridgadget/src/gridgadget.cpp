@@ -22,6 +22,7 @@ GridGadget::GridGadget()
       state(State::EXPLORE),
       selectedRow(-1),
       selectedCol(-1),
+      numberInputIsRow(true),
       challengeStarted(0),
       challengeBlinkOn(false),
       challengeBlinked(0),
@@ -111,6 +112,17 @@ void GridGadget::handleInput(Input input) {
     default:
       break;
   }
+
+  if (input >= 1 && input <= 9) {
+    if (numberInputIsRow) {
+      selectedRow = constrain(input - 1, 0, gridDef.rows);
+    }
+	else {
+      selectedCol = constrain(input - 1, 0, gridDef.cols );
+    }
+	numberInputIsRow = !numberInputIsRow;
+	indicateSelection();
+  }
 }
 
 void GridGadget::changeCol(bool next) {
@@ -118,7 +130,7 @@ void GridGadget::changeCol(bool next) {
     selectedCol = 0;
   }
   else {
-    selectedCol = (selectedCol + (next ? 1 : -1) + gridDef.cols) % gridDef.cols;
+    selectedCol = constrain(selectedCol + (next ? 1 : -1), 0,  gridDef.cols-1);
   }
   LOG("selected col: %d", selectedCol);
   indicateSelection();
@@ -129,7 +141,7 @@ void GridGadget::changeRow(bool next) {
     selectedRow = 0;
   }
   else {
-    selectedRow = (selectedRow + (next ? 1 : -1) + gridDef.rows) % gridDef.rows;
+    selectedRow = constrain(selectedRow + (next ? 1 : -1), 0, gridDef.rows-1);
   }
   LOG("selected row: %d", selectedRow);
   indicateSelection();
@@ -233,6 +245,7 @@ void GridGadget::enterState(State state) {
   }
   indicateSelection();
   indicateChallenge();
+  numberInputIsRow = true;
 }
 
 void GridGadget::playGridStartupTrack() {
