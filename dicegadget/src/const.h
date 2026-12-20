@@ -40,10 +40,11 @@ inline constexpr long LANGUAGES_COUNT = 4;
 /* jingle sounds: 101..103 */
 inline constexpr uint8_t JINGLES_COUNT = 3;
 inline constexpr uint8_t JINGLE_START = 101;
-inline constexpr uint8_t INITIAL_JINGLE = 0;
+inline constexpr uint8_t INITIAL_JINGLE = 2;
 
 /* message identifiers */
 inline constexpr MessageId GUESS_MESSAGE = "guess";
+inline constexpr MessageId NOGUESS_MESSAGE = "noguess";
 inline constexpr MessageId JINGLE_MESSAGE = "jingle";
 inline constexpr MessageId STARTED_MESSAGE = "started";
 inline constexpr MessageId NUMBER_MESSAGE = "number";

@@ -75,6 +75,7 @@ void DiceGadget::stateMachine() {
       }
       break;
     case Status::NUMBER_INDICATING:
+      handleIdleInput(in);
       if (millis() > indicatingTime + INDICATING_TIMEOUT) {
         reset();
       }
@@ -97,7 +98,7 @@ void DiceGadget::stateMachine() {
 }
 
 void DiceGadget::handleIdleInput(Input in) {
-  if (1 <= in && in <= 9) {
+  if (0 <= in && in <= 6) {
     setGuess(in);
     return;
   }
@@ -117,7 +118,7 @@ void DiceGadget::handleIdleInput(Input in) {
   if (in == DiceInput::NEXT_GUESS) {
     LOG("guess button pressed");
     int guess = currentGuess + 1;
-    setGuess(guess > 6 ? 1 : guess);
+    setGuess(guess > 6 ? 0 : guess);
     return;
   }
 }
@@ -126,10 +127,15 @@ void DiceGadget::setGuess(int guess) {
   if (currentGuess != guess) {
     LOG("set guess: %d", guess);
     currentGuess = guess;
-    playNumber(guess);
+	core.putParam(GUESS_PARAMETER, currentGuess);
+	if( guess) {
+		playNumber(guess);
+		core.displayMessage(GUESS_MESSAGE);
+	}
+	else {
+		core.displayMessage(NOGUESS_MESSAGE);
+	}
     guessIndicatingTime = millis() + INDICATING_TIMEOUT;
-    core.putParam(GUESS_PARAMETER, currentGuess);
-    core.displayMessage(GUESS_MESSAGE);
     scheduleDisplayReset();
   }
 }

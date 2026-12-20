@@ -1,6 +1,7 @@
 {
 	"messages": {
 		"guess": "Dein Tipp : {{guess}}",
+		"noguess": "Kein Tipp, nur würfeln",
 		"jingle": "Aktueller Jingle : {{jingle}}",
 		"started": "ich würfle, bitte warten",
 		"number": "Gewürfelt : {{number}}",
