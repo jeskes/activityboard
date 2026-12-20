@@ -50,7 +50,7 @@ class ActivityCoreClient : public PeriphericalClient {
   void requestCoreStatus(CoreStatus& status);
 
   unsigned long heartbeat;
-  void processAvailableStatus();
+  void processCoreStatus(bool interrupted);
 
   unsigned long coreStatusBlocked;
   void blockCoreStatusProcessing(unsigned long timeout);

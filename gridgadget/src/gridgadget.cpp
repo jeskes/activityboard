@@ -117,11 +117,11 @@ void GridGadget::handleInput(Input input) {
     if (numberInputIsRow) {
       selectedRow = constrain(input - 1, 0, gridDef.rows);
     }
-	else {
-      selectedCol = constrain(input - 1, 0, gridDef.cols );
+    else {
+      selectedCol = constrain(input - 1, 0, gridDef.cols);
     }
-	numberInputIsRow = !numberInputIsRow;
-	indicateSelection();
+    numberInputIsRow = !numberInputIsRow;
+    indicateSelection();
   }
 }
 
@@ -130,7 +130,7 @@ void GridGadget::changeCol(bool next) {
     selectedCol = 0;
   }
   else {
-    selectedCol = constrain(selectedCol + (next ? 1 : -1), 0,  gridDef.cols-1);
+    selectedCol = constrain(selectedCol + (next ? 1 : -1), 0, gridDef.cols - 1);
   }
   LOG("selected col: %d", selectedCol);
   indicateSelection();
@@ -141,7 +141,7 @@ void GridGadget::changeRow(bool next) {
     selectedRow = 0;
   }
   else {
-    selectedRow = constrain(selectedRow + (next ? 1 : -1), 0, gridDef.rows-1);
+    selectedRow = constrain(selectedRow + (next ? 1 : -1), 0, gridDef.rows - 1);
   }
   LOG("selected row: %d", selectedRow);
   indicateSelection();
@@ -279,7 +279,7 @@ void GridGadget::playGridCellTrack(uint8_t row, uint8_t col) {
 }
 
 void GridGadget::handleCoreStatus(CoreStatus coreStatus) {
-  LOG("on core status: sound=%d", coreStatus.playerState);
+  // LOG("on core status: sound=%d, interrupted=%d", coreStatus.playerState, (int)coreStatus.control.has(CoreControl::INTERRUPTED));
   if (coreStatus.webState.active) {
     if (coreStatus.webState.input) {
       // handleInput(coreStatus.webState.input);

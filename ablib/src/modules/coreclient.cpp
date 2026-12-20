@@ -1,11 +1,11 @@
 #include "coreclient.h"
 
-static volatile bool statusAvailable = false;
+static volatile bool statusInterrupted = false;
 
 inline constexpr unsigned long BLOCK_STATUS_PLAYSOUND = 500;
 
 static void IRAM_ATTR statusInterrupt() {
-  statusAvailable = true;
+  statusInterrupted = true;
 }
 
 ActivityCoreClient::ActivityCoreClient(ClientId client)
@@ -21,10 +21,11 @@ void ActivityCoreClient::setup(uint8_t irq) {
 }
 
 void ActivityCoreClient::loop() {
-  if (statusAvailable || millis() > heartbeat + CORECLIENT_HEARTBEAT_TIMEOUT) {
+  if (statusInterrupted || millis() > heartbeat + CORECLIENT_HEARTBEAT_TIMEOUT) {
+	bool interrupted = statusInterrupted;
     heartbeat = millis();
-    statusAvailable = false;
-    processAvailableStatus();
+    statusInterrupted = false;
+    processCoreStatus(interrupted);
   }
 }
 
@@ -111,7 +112,7 @@ void ActivityCoreClient::setStatusHandler(CoreStatusHandler* handler) {
   statusHandler = handler;
 }
 
-void ActivityCoreClient::processAvailableStatus() {
+void ActivityCoreClient::processCoreStatus(bool interrupted) {
   if (coreStatusBlocked) {
     if (millis() <= coreStatusBlocked) {
       // LOG("status processing blocked");
@@ -122,6 +123,9 @@ void ActivityCoreClient::processAvailableStatus() {
 
   CoreStatus status;
   requestCoreStatus(status);
+  if(interrupted) {
+	status.control += CoreControl::INTERRUPTED;
+  }
   // LOG("fetched core status: playerState=%d, webInput=0x%02X", (uint8_t)status.playerState, (uint8_t)status.webState.input);
   if (statusHandler) {
     statusHandler->handleCoreStatus(status);

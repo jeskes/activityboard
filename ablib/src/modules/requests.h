@@ -193,7 +193,7 @@ struct __attribute__((packed)) CoreControl : CoreFlags<CoreControl> {
   static inline constexpr uint8_t RESERVED_4 = (1 << 4);  // Bit 4: 0x10 (16)
   static inline constexpr uint8_t RESERVED_5 = (1 << 5);  // Bit 5: 0x20 (32)
   static inline constexpr uint8_t RESERVED_6 = (1 << 6);  // Bit 6: 0x40 (64)
-  static inline constexpr uint8_t RESERVED_7 = (1 << 7);  // Bit 7: 0x80 (128)
+  static inline constexpr uint8_t INTERRUPTED = (1 << 7);  // Bit 7: 0x80 (128)
 };
 
 struct __attribute__((packed)) CoreStatus : public BaseStatus {
