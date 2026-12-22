@@ -67,7 +67,19 @@ void InputController::onExpansionButtonPress(uint8_t address, uint8_t pin) {
 }
 
 void InputController::onExpansionButtonLongPressed(uint8_t address, uint8_t pin) {
-  onExpansionButtonPress(address, pin);
+  LOG("button long press: %d", pin);
+  if (address == colExpansion.getAddress()) {
+    switch (pin) {
+      case ENTER_BUTTON_PIN:
+        pendingInput = GridGadgetInput::ENTER_SELECTION;
+        break;
+      case CHALLENGE_BUTTON_PIN:
+        pendingInput = GridGadgetInput::END_CHALLENGE;
+        break;
+      default:
+        break;
+    }
+  }
 }
 
 void InputController::updateJoystick() {

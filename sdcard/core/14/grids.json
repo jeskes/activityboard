@@ -1,17 +1,22 @@
 {
-	"da8fa18c": {
-		"folder": 40,
-		"cols": 6,
-		"rows": 5
-	},
-	"b9396e5a": {
-		"folder": 41,
-		"cols": 2,
-		"rows": 2
-	},
-	"049c979ce42a81": {
-		"folder": 42,
-		"cols": 3,
-		"rows": 5
-	}
+  "da8fa18c": {
+    "folder": 40,
+    "rows": 5,
+    "cols": 6
+  },
+  "b9396e5a": {
+    "folder": 41,
+    "rows": 3,
+    "cols": 3,
+    "mapping": [
+      ["cat", "chicken", "cow"],
+      ["cricket", "crow", "dear"],
+      ["dog", "elefant", "goat"]
+    ]
+  },
+  "049c979ce42a81": {
+    "folder": 42,
+    "rows": 5,
+    "cols": 3
+  }
 }

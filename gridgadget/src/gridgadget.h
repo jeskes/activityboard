@@ -6,8 +6,8 @@
 #include <nfc/nfccontroller.h>
 
 #include "const.h"
+#include "definition.h"
 #include "inputcontroller.h"
-#include "rfidmap.h"
 
 class GridGadget : public GadgetBase, public CoreStatusHandler {
  public:
@@ -26,7 +26,7 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
 
  private:
   ActivityCoreClient core;
-  RfidMap rfidMap;
+  Definition definition;
   NfcController nfc;
 
   ExpansionController colIndicators;
@@ -36,7 +36,7 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
   State state;
   void enterState(State state);
 
-  GridDef gridDef;
+  const GridDef* gridDef;
   int selectedRow;
   int selectedCol;
 
@@ -61,7 +61,8 @@ class GridGadget : public GadgetBase, public CoreStatusHandler {
 
   void executeAction();
   void startChallenge();
-
+  void pickChallengedCell();
+  
   void playGridStartupTrack();
   void playChallengeStartTrack();
   void playChallengeFailTrack();

@@ -1,5 +1,7 @@
 #include "gridgadget.h"
 
+#include <esp_random.h>
+
 using GridLightsDef = uint8_t[];
 
 GridLightsDef lights2Rows = {1, 3};
@@ -14,7 +16,7 @@ GridLightsDef* lightsCols[] = {nullptr, nullptr, &lights2Cols, &lights3Cols, nul
 
 GridGadget::GridGadget()
     : core(GRIDGADGET_ID),
-      rfidMap(core),
+      definition(core),
       nfc(RC522_SS, RC522_RST),
       colIndicators(COL_INDICATORS_ID),
       rowIndicators(ROW_INDICATORS_ID),
@@ -44,12 +46,10 @@ void GridGadget::setup() {
   core.playTrack(STARTUP_TRACK);
   core.setStatusHandler(this);
 
-  rfidMap.setup();
+  definition.setup();
 
   ExpansionController::setup();
   inputController.setup();
-
-  randomSeed(esp_random());
 
   LOG("Grid Gadget started: success=%d", success);
 }
@@ -60,11 +60,11 @@ void GridGadget::loop() {
   ExpansionController::loop();
 
   RfidId rfid = nfc.loop();
-  if (rfid && strcmp(gridDef.rfid, rfid) != 0) {
+  if (rfid && (!gridDef || strcmp(gridDef->rfid, rfid) != 0)) {
     initGrid(rfid);
   }
 
-  if (gridDef.isValid()) {
+  if (gridDef) {
     Input input = inputController.get();
     if (input != StdInput::NONE) {
       handleInput(input);
@@ -81,9 +81,11 @@ void GridGadget::loop() {
 }
 
 void GridGadget::initGrid(RfidId rfid) {
-  gridDef = rfidMap.getGridDef(rfid);
-  playGridStartupTrack();
-  enterState(State::EXPLORE);
+  gridDef = definition.getGridDef(rfid);
+  if (gridDef) {
+    playGridStartupTrack();
+    enterState(State::EXPLORE);
+  }
 }
 
 void GridGadget::handleInput(Input input) {
@@ -102,12 +104,15 @@ void GridGadget::handleInput(Input input) {
       changeRow(true);
       break;
     case GridGadgetInput::ENTER_SELECTION:
-      if (areBothSelected() && gridDef.isValid()) {
+      if (areBothSelected()) {
         executeAction();
       }
       break;
     case GridGadgetInput::START_CHALLENGE:
       startChallenge();
+      break;
+    case GridGadgetInput::END_CHALLENGE:
+      enterState(State::EXPLORE);
       break;
     default:
       break;
@@ -115,10 +120,10 @@ void GridGadget::handleInput(Input input) {
 
   if (input >= 1 && input <= 9) {
     if (numberInputIsRow) {
-      selectedRow = constrain(input - 1, 0, gridDef.rows);
+      selectedRow = constrain(input - 1, 0, gridDef->rows);
     }
     else {
-      selectedCol = constrain(input - 1, 0, gridDef.cols);
+      selectedCol = constrain(input - 1, 0, gridDef->cols);
     }
     numberInputIsRow = !numberInputIsRow;
     indicateSelection();
@@ -130,7 +135,7 @@ void GridGadget::changeCol(bool next) {
     selectedCol = 0;
   }
   else {
-    selectedCol = constrain(selectedCol + (next ? 1 : -1), 0, gridDef.cols - 1);
+    selectedCol = constrain(selectedCol + (next ? 1 : -1), 0, gridDef->cols - 1);
   }
   LOG("selected col: %d", selectedCol);
   indicateSelection();
@@ -141,7 +146,7 @@ void GridGadget::changeRow(bool next) {
     selectedRow = 0;
   }
   else {
-    selectedRow = constrain(selectedRow + (next ? 1 : -1), 0, gridDef.rows - 1);
+    selectedRow = constrain(selectedRow + (next ? 1 : -1), 0, gridDef->rows - 1);
   }
   LOG("selected row: %d", selectedRow);
   indicateSelection();
@@ -154,9 +159,9 @@ void GridGadget::indicateSelection() {
   for (size_t idx = 0; idx < GRID_ROWS; idx++) {
     rowIndicators.showLed(idx, false);
   }
-  if (gridDef.isValid()) {
+  if (gridDef) {
     if (selectedCol >= 0) {
-      GridLightsDef* lightsDef = lightsCols[gridDef.cols];
+      GridLightsDef* lightsDef = lightsCols[gridDef->cols];
       if (lightsDef) {
         uint8_t on = (*lightsDef)[selectedCol];
         LOG("switch led on: pin=%d", on);
@@ -164,7 +169,7 @@ void GridGadget::indicateSelection() {
       }
     }
     if (selectedRow >= 0) {
-      GridLightsDef* lightsDef = lightsRows[gridDef.rows];
+      GridLightsDef* lightsDef = lightsRows[gridDef->rows];
       if (lightsDef) {
         uint8_t on = (*lightsDef)[selectedRow];
         LOG("switch led on: pin=%d", on);
@@ -234,8 +239,7 @@ void GridGadget::enterState(State state) {
       challengeStarted = millis();
       challengeBlinked = 0;
       challengeBlinkOn = false;
-      challengedRow = random(0, gridDef.rows);
-      challengedCol = random(0, gridDef.cols);
+      pickChallengedCell();
       playChallengeStartTrack();
       break;
     case State::CHALLENGE_STARTED:
@@ -248,34 +252,31 @@ void GridGadget::enterState(State state) {
   numberInputIsRow = true;
 }
 
+void GridGadget::pickChallengedCell() {
+  long cell = random(gridDef->rows * gridDef->cols);
+  challengedRow = cell / gridDef->rows;
+  challengedCol = cell % gridDef->rows;
+  LOG("challenge: cell=%ld, row=%d, col=%d", cell, challengedRow, challengedCol);
+}
+
 void GridGadget::playGridStartupTrack() {
-  char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%d/startup", gridDef.folder);
-  core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));
+  core.playTrack(gridDef->getStartupTrack(), SoundControl(SoundControl::DISPLAY_INFO));
 }
 
 void GridGadget::playChallengeStartTrack() {
-  char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%d/challenge-start", gridDef.folder);
-  core.playTrack(path);
+  core.playTrack(gridDef->getChallengeStartTrack());
 }
 
 void GridGadget::playChallengeFailTrack() {
-  char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%d/challenge-fail", gridDef.folder);
-  core.playTrack(path);
+  core.playTrack(gridDef->getChallengeFailTrack());
 }
 
 void GridGadget::playChallengeSuccessTrack() {
-  char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%d/challenge-success", gridDef.folder);
-  core.playTrack(path);
+  core.playTrack(gridDef->getChallengeSuccessTrack());
 }
 
 void GridGadget::playGridCellTrack(uint8_t row, uint8_t col) {
-  char path[PATH_BUFFER_SIZE];
-  sprintf(path, "/%d/%01d%01d", gridDef.folder, row, col);
-  core.playTrack(path, SoundControl(SoundControl::DISPLAY_INFO));
+  core.playTrack(gridDef->getTrackPath(row, col), SoundControl(SoundControl::DISPLAY_INFO));
 }
 
 void GridGadget::handleCoreStatus(CoreStatus coreStatus) {
