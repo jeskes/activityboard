@@ -208,6 +208,7 @@ void MusicGadget::next() {
     case PlayingMode::SELECTION:
     case PlayingMode::SEQUENTIAL:
       mode = PlayingMode::SELECTION;
+	  selectionTimeout = 0;
       sequential[category]++;
       playTrack();
       break;
