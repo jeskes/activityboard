@@ -25,7 +25,9 @@ class StoryController : CoreStatusHandler {
 
   StoryDef* activeStory;
   ChapterDef* currentChapter;
-  void startChapter(ChapterId chapterId);
+  unsigned long pendingChapter;
+  void startChapter(ChapterId chapterId, unsigned long pause = 0);
+  void runPendingChapter();
   void onChapterEnded();
 
   MenuDef* currentMenu;

@@ -11,9 +11,9 @@ class StoryDef;
 class ChapterDef;
 
 struct IdCompare {
-    bool operator()(const char* a, const char* b) const {
-        return strcmp(a, b) < 0;
-    }
+  bool operator()(const char* a, const char* b) const {
+    return strcmp(a, b) < 0;
+  }
 };
 
 class MenuDef {
@@ -58,6 +58,7 @@ class StoryDef {
 
   ImagePath getCoverImagePath();
   TrackPath getTeaserTrackPath();
+  unsigned long getPauseBetweenChapters();
 
   void assertLoaded(ActivityCoreClient& core);
 

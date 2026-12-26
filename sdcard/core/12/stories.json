@@ -3,8 +3,12 @@
 		"folder": "20",
 		"rfid": "8a5b8e4f"
 	},
-	"noddy": {
+	"noddyFarm": {
 		"folder": "21",
+		"rfid": "049e979ce42a81"
+	},
+	"noddyCar": {
+		"folder": "22",
 		"rfid": "049e979ce42a81"
 	}
 }

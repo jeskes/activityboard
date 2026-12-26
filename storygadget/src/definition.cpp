@@ -156,6 +156,10 @@ TrackPath StoryDef::getTeaserTrackPath() {
   return path;
 }
 
+unsigned long StoryDef::getPauseBetweenChapters() {
+	return jsonDocument["pauseBetweenChapters"].as<unsigned long>();
+}
+
 /* chapter definition */
 
 ChapterId ChapterDef::getId() {

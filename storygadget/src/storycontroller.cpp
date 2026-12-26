@@ -40,6 +40,11 @@ void StoryController::loop() {
     }
   }
 
+  if( pendingChapter && millis() > pendingChapter ) {
+	pendingChapter = 0;
+	runPendingChapter();
+  }
+
   Input input = inputController.get();
 
   if (input == StdInput::STOP) {
@@ -77,7 +82,7 @@ void StoryController::loop() {
   }
 }
 
-void StoryController::startChapter(ChapterId chapterId) {
+void StoryController::startChapter(ChapterId chapterId, unsigned long pause) {
   if (!chapterId) {
     return;
   }
@@ -89,13 +94,20 @@ void StoryController::startChapter(ChapterId chapterId) {
   }
 
   currentChapter = chapter;
+  pendingChapter = millis() + pause;
+}
+
+void StoryController::runPendingChapter() {
+  if (!currentChapter) {
+    return;
+  }
 
   ImagePath image = currentChapter->getImage();
   if (image) {
     core.displayImage(image);
   }
   else {
-    LOG("chapter image not found: chapter=%s", chapterId);
+    LOG("chapter image not found: chapter=%s", currentChapter->getId());
   }
 
   TrackPath track = currentChapter->getTrack();
@@ -104,7 +116,7 @@ void StoryController::startChapter(ChapterId chapterId) {
     playerMonitor = PlayerMonitor::PENDING;
   }
   else {
-    LOG("chapter track not found: chapter=%s", chapterId);
+    LOG("chapter track not found: chapter=%s", currentChapter->getId());
   }
 
   currentMenu = nullptr;
@@ -125,7 +137,7 @@ void StoryController::onChapterEnded() {
   else {
     ChapterId nextChapterId = currentChapter->getNext();
     if (nextChapterId) {
-      startChapter(nextChapterId);
+      startChapter(nextChapterId, activeStory->getPauseBetweenChapters());
     }
     else {
       stop();
