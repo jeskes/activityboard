@@ -84,14 +84,17 @@ void CoreService::loop() {
   maintenanceController.loop();
   scheduler.execute();
 
+  display.loop();
   extras.showLed(EXTRAS_WIFI_LED, wifiController.isRunning());
   extras.showLed(EXTRAS_MAINTENANCE_LED, maintenanceController.isRunning());
 }
 
 void CoreService::stopAll() {
   LOG("stop all");
+  display.stopVideo();
   gadgetSwitcher.allOff();
   coreControl += CoreControl::STOP_ALL;
+  display.drawImage(STARTUP_IMAGE);
 }
 
 void CoreService::processRequest(BaseRequest* request) {
