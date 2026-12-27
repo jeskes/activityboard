@@ -18,8 +18,8 @@ CoreService::CoreService()
   coreControl.clear();
 }
 
-void CoreService::setup(uint8_t module) {
-  PeriphericalService::setup(module);
+void CoreService::setup() {
+  PeriphericalService::setup(CORE_MODULE_ID);
 
   if (Wire1.begin(WIRE1_SDA, WIRE1_SCL, 400000)) {
     LOG("Wire1 initialized");

@@ -10,7 +10,7 @@ void setup() {
   WiFi.mode(WIFI_OFF);
   btStop();
 
-  coreService.setup(CORE_MODULE_ID);
+  coreService.setup();
 }
 
 void loop() {

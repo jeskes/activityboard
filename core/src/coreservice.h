@@ -36,7 +36,7 @@ class CoreService : public PeriphericalService, public StreamCommandHandler {
   TaskRunner runner;
   Scheduler scheduler;
 
-  void setup(uint8_t module) override;
+  void setup();
   void loop() override;
   void stopAll();
 

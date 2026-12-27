@@ -21,7 +21,7 @@ SoundController::SoundController(LedRing& ledRing, RotaryExpansion& rotary)
 void SoundController::setup() {
   LOG("Initialize sound system: rx=%d, tx=%d, busy=%d", SOUND_SYSTEM_RX, SOUND_SYSTEM_TX, SOUND_SYSTEM_BUSY);
 
-  uartController.setup(SOUND_SYSTEM_TX, SOUND_SYSTEM_RX);
+  uartController.setup(SOUND_SYSTEM_RX, SOUND_SYSTEM_TX);
   uartController.setHandler(this);
 
   pinMode(SOUND_SYSTEM_BUSY, INPUT_PULLUP);

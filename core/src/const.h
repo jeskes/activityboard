@@ -51,8 +51,8 @@ inline constexpr unsigned int DISPLAY_BUFFER_SIZE = 320 * 12 * 2;
 
 /* sound system */
 
-inline constexpr uint8_t SOUND_SYSTEM_TX = 25;    /* connectedto ESP32-C3 GPIO 20 (RX) */
-inline constexpr uint8_t SOUND_SYSTEM_RX = 26;    /* connected to ESP32-C3 GPIO 21 (TX) */
+inline constexpr uint8_t SOUND_SYSTEM_RX = 25;    /* connected to ESP32-C3 GPIO 21 (TX) */
+inline constexpr uint8_t SOUND_SYSTEM_TX = 26;    /* connected to ESP32-C3 GPIO 20 (RX) */
 inline constexpr uint8_t SOUND_SYSTEM_BUSY = 27; /* connected to ESP32-C3 GPIO 10 (BUSY) */
 
 inline constexpr long VOLUMNE_STEP = 5;
