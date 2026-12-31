@@ -46,6 +46,10 @@ class MicrophoneController {
   bool downsampleToggle;
   uint32_t lastReportMs;
 
+  // Zustandsvariablen für den DC-Blocker (Hochpassfilter)
+  int32_t dcFilterX1;
+  int32_t dcFilterY1;
+
   bool initI2S();
   void deinitI2S();
   float detectPitch(const int16_t* samples, int count, uint32_t effectiveSampleRate, int16_t& outPeak);

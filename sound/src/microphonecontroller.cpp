@@ -5,9 +5,11 @@
 #include "const.h"
 #include "driver/i2s_std.h"
 
-static constexpr uint32_t REC_SAMPLE_RATE = 44100;
+static constexpr uint32_t REC_SAMPLE_RATE = 16000;
 static constexpr uint32_t MAX_REC_DURATION_MS = 60000;  // Sicherheits-Timeout nur für SD-Aufnahme
 static constexpr int16_t NOISE_THRESHOLD = 1200;        // Schwellenwert gegen Grundrauschen
+static constexpr uint32_t MIC_WARMUP_MS = 600;          // 600 ms Einschwingzeit für INMP441
+static constexpr int FADE_IN_SAMPLES = 1600;            // 100 ms Fade-In bei 16 kHz
 
 static i2s_chan_handle_t rx_handle = nullptr;
 
@@ -19,7 +21,9 @@ MicrophoneController::MicrophoneController(SDFS& sd)
       analysisCallback(nullptr),
       analyzeIndex(0),
       downsampleToggle(false),
-      lastReportMs(0) {
+      lastReportMs(0),
+      dcFilterX1(0),
+      dcFilterY1(0) {
 }
 
 void MicrophoneController::setup() {
@@ -116,6 +120,10 @@ bool MicrophoneController::startRecording(const char* path) {
   recFile.write(emptyHeader, 44);
   dataBytesWritten = 0;
 
+  // DC-Blocker zurücksetzen
+  dcFilterX1 = 0;
+  dcFilterY1 = 0;
+
   // 2. Hardware umschalten & I2S starten
   signalBusy(true);
   setHardwareMode(true);
@@ -131,7 +139,7 @@ bool MicrophoneController::startRecording(const char* path) {
   int32_t dummyBuffer[512];
   size_t dummyBytes = 0;
   uint32_t warmupStart = millis();
-  while (millis() - warmupStart < 200) {
+  while (millis() - warmupStart < MIC_WARMUP_MS) {
     i2s_channel_read(rx_handle, dummyBuffer, sizeof(dummyBuffer), &dummyBytes, 20);
   }
 
@@ -151,6 +159,8 @@ bool MicrophoneController::listen(AnalysisCallback callback) {
   analyzeIndex = 0;
   downsampleToggle = false;
   lastReportMs = 0;
+  dcFilterX1 = 0;
+  dcFilterY1 = 0;
 
   signalBusy(true);
   setHardwareMode(true);
@@ -222,12 +232,35 @@ void MicrophoneController::loop() {
     }
 
     if (mode == Mode::RECORDING) {
+      uint32_t totalSamplesBefore = dataBytesWritten / 2;
+
+      for (int i = 0; i < monoSamplesCount; i++) {
+        // DC-Blocker (Hochpassfilter): entfernt Gleichspannungs-Offset des INMP441
+        int32_t x = pcm16Samples[i];
+        int32_t y = x - dcFilterX1 + ((dcFilterY1 * 32600) >> 15);
+        dcFilterX1 = x;
+        dcFilterY1 = y;
+
+        if (y > 32767)
+          y = 32767;
+        if (y < -32768)
+          y = -32768;
+
+        // Sanftes 30 ms Fade-In (480 Samples) ganz am Anfang der Aufnahme
+        uint32_t currentSampleIndex = totalSamplesBefore + i;
+        if (currentSampleIndex < FADE_IN_SAMPLES) {
+          y = (y * (int32_t)currentSampleIndex) / FADE_IN_SAMPLES;
+        }
+
+        pcm16Samples[i] = (int16_t)y;
+      }
+
       size_t written = recFile.write((uint8_t*)pcm16Samples, monoSamplesCount * 2);
       dataBytesWritten += written;
     }
     else if (mode == Mode::LISTENING) {
       for (int i = 0; i < monoSamplesCount; i++) {
-        // Jedes 2. Mono-Sample für Analyse nutzen -> effektive Rate = 22050 Hz
+        // Jedes 2. Mono-Sample für Analyse nutzen -> effektive Rate = REC_SAMPLE_RATE / 2
         downsampleToggle = !downsampleToggle;
         if (!downsampleToggle) {
           continue;
@@ -284,8 +317,8 @@ float MicrophoneController::detectPitch(const int16_t* samples, int count, uint3
   }
 
   // 3. Autokorrelation erst NACH dem ersten Nulldurchgang auswerten
-  int minLag = effectiveSampleRate / 2200;  // ~10 Samples (max. 2200 Hz)
-  int maxLag = effectiveSampleRate / 85;    // ~259 Samples (min. 85 Hz für tiefe Stimmen)
+  int minLag = effectiveSampleRate / 2200;
+  int maxLag = effectiveSampleRate / 85;
   if (maxLag >= count / 2) {
     maxLag = (count / 2) - 1;
   }
@@ -349,7 +382,6 @@ void MicrophoneController::writeWavHeader(uint32_t totalAudioLen) {
   memcpy(header + 34, &bitsPerSample, 2);
   memcpy(header + 36, "data", 4);
   memcpy(header + 40, &totalAudioLen, 4);
-
   recFile.seek(0);
   recFile.write(header, 44);
 }
