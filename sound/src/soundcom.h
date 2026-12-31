@@ -15,6 +15,7 @@ inline constexpr StreamCommand START_RECORDING  = "START_RECORDING";
 inline constexpr StreamCommand STOP_RECORDING  = "STOP_RECORDING";
 inline constexpr StreamCommand START_LISTENING  = "START_LISTENING";
 inline constexpr StreamCommand STOP_LISTENING  = "STOP_LISTENING";
+inline constexpr StreamCommand PITCH_LISTENING  = "PITCH_LISTENING";
 inline constexpr StreamCommand START_MAINTENANCE = "START_MAINTENANCE";
 inline constexpr StreamCommand STOP_MAINTENANCE = "STOP_MAINTENANCE";
 };  // namespace SoundCom

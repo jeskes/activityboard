@@ -45,6 +45,8 @@ bool AudioPlayer::play(const char* path) {
     return false;
   }
 
+  setHardwareMode(true);
+
   out = new AudioOutputI2S();
   out->SetPinout(AUDIO_BCLK, AUDIO_LRC, AUDIO_DIN);
   out->SetGain(currentGain);
@@ -65,6 +67,7 @@ bool AudioPlayer::play(const char* path) {
 void AudioPlayer::pause() {
   LOG("pause");
   if (generator && generator->isRunning()) {
+    setHardwareMode(false);
     out->SetGain(0);
     delay(10);
     paused = true;
@@ -75,6 +78,7 @@ void AudioPlayer::pause() {
 void AudioPlayer::resume() {
   LOG("resume");
   if (generator && generator->isRunning() && paused) {
+    setHardwareMode(true);
     out->SetGain(currentGain);
     paused = false;
     signalBusy();
@@ -83,9 +87,11 @@ void AudioPlayer::resume() {
 
 void AudioPlayer::stop() {
   LOG("stopping");
+  setHardwareMode(false);
   if (generator && generator->isRunning()) {
     LOG("mp3 running - stop it");
     generator->stop();
+    LOG("stopped");
   }
   cleanup();
   signalBusy();
@@ -102,6 +108,8 @@ void AudioPlayer::setVolume(int volume) {
 }
 
 void AudioPlayer::cleanup() {
+  LOG("cleanup");
+
   delete out;
   out = nullptr;
 
@@ -115,4 +123,13 @@ void AudioPlayer::cleanup() {
 void AudioPlayer::signalBusy() {
   bool busy = generator && generator->isRunning() && !paused;
   digitalWrite(AUDIO_BUSY, busy ? LOW : HIGH);
+}
+
+void AudioPlayer::setHardwareMode(bool on) {
+  if (on && digitalRead(MIC_CTRL) == HIGH) {
+    digitalWrite(MIC_CTRL, LOW);
+    delay(10);
+  }
+  digitalWrite(AUDIO_CTRL, on ? HIGH : LOW);
+  LOG("set pin %d to %d", AUDIO_CTRL, on ? HIGH : LOW);
 }

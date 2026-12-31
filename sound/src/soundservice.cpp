@@ -23,7 +23,7 @@ void SoundService::setup() {
   digitalWrite(MIC_CTRL, LOW);
 
   pinMode(AUDIO_CTRL, OUTPUT);
-  digitalWrite(AUDIO_CTRL, HIGH);
+  digitalWrite(AUDIO_CTRL, LOW);
 
   WiFi.mode(WIFI_OFF);
   WiFi.setSleep(false);
@@ -60,7 +60,7 @@ void SoundService::loop() {
   if (maintenanceController.isRunning()) {
     maintenanceController.loop();
   }
-  else if (microphoneController.isRecording()) {
+  else if (microphoneController.isActive()) {
     microphoneController.loop();
   }
   else {
@@ -75,7 +75,7 @@ void SoundService::loop() {
 void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
   LOG("command: cmd=%s, params=%s", cmd, params);
   if (!strcmp(cmd, SoundCom::PLAY)) {
-    microphoneController.stopRecording();
+    microphoneController.stop();
     const char* path = trackManager.mapTrackPath(params);
     if (audioPlayer.play(path)) {
       uartController.send(SoundCom::PLAYING, path);
@@ -121,12 +121,33 @@ void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
   }
   else if (!strcmp(cmd, SoundCom::STOP_RECORDING)) {
     if (microphoneController.isRecording()) {
-      microphoneController.stopRecording();
+      microphoneController.stop();
       trackManager.setup();
       uartController.send(SoundCom::INFO, "recording stopped");
     }
     else {
       uartController.send(SoundCom::INFO, "not recording");
+    }
+  }
+  else if (!strcmp(cmd, SoundCom::START_LISTENING)) {
+    audioPlayer.stop();
+    microphoneController.stop();
+    bool ok = microphoneController.listen([this](const AudioAnalysis& data) {
+      char buf[32];
+      snprintf(buf, sizeof(buf), "%.1f", data.pitchHz);
+      uartController.send(SoundCom::PITCH_LISTENING, buf);
+      LOG("Pitch: %.1f Hz (vol=%d)", data.pitchHz, data.peakVolume);
+    });
+    uartController.send(ok ? SoundCom::INFO : SoundCom::ERROR, ok ? "listening started" : "cannot start listening");
+  }
+  else if (!strcmp(cmd, SoundCom::STOP_LISTENING)) {
+    if (microphoneController.isListening()) {
+      microphoneController.stop();
+      trackManager.setup();
+      uartController.send(SoundCom::INFO, "listening stopped");
+    }
+    else {
+      uartController.send(SoundCom::INFO, "not listening");
     }
   }
 }

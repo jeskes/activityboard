@@ -12,26 +12,50 @@ void StreamController::setHandler(StreamCommandHandler* handler) {
 }
 
 void StreamController::loop() {
-  if (stream.available()) {
-    String message = stream.readStringUntil('\n');
-    message.trim();
-    if (handler) {
-      int separated = message.indexOf(':');
-      if (separated != -1) {
-        String cmd = message.substring(0, separated);
-        cmd.trim();
-        String params = message.substring(separated + 1);
-        params.trim();
-        handler->handleStreamCommand(cmd.c_str(), params.c_str());
-      }
-      else {
-        handler->handleStreamCommand(message.c_str(), "");
+  while (stream.available()) {
+    char c = (char)stream.read();
+    lastReadTime = millis();
+
+    if (c == '\n' || c == '\r') {
+      if (bufferIndex > 0) {
+        dispatchCommand();
       }
     }
+    else if (bufferIndex < STREAM_COMMAND_BUFFER_SIZE - 1) {
+      buffer[bufferIndex++] = c;
+    }
+  }
+
+  if (bufferIndex > 0 && (millis() - lastReadTime >= 15)) {
+    dispatchCommand();
   }
 }
+
+void StreamController::dispatchCommand() {
+  buffer[bufferIndex] = '\0';
+  bufferIndex = 0;
+
+  if (!handler || strlen(buffer) == 0) {
+    return;
+  }
+
+  char* separator = strchr(buffer, ':');
+  if (separator != nullptr) {
+    *separator = '\0';
+    const char* cmd = buffer;
+    const char* params = separator + 1;
+    while (*params == ' ') {
+      params++;
+    }
+    handler->handleStreamCommand(cmd, params);
+  }
+  else {
+    handler->handleStreamCommand(buffer, "");
+  }
+}
+
 UartController::UartController(HardwareSerial& serial)
-    : StreamController(serial){
+    : StreamController(serial) {
 }
 
 void UartController::setup(int8_t rx, int8_t tx) {

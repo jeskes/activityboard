@@ -13,7 +13,7 @@ inline constexpr uint8_t AUDIO_DIN = 0;
 inline constexpr uint8_t MIC_CTRL = 2;
 inline constexpr uint8_t MIC_WS = 3;
 inline constexpr uint8_t MIC_SCK = 1;
-inline constexpr uint8_t MIC_SD = 0;
+inline constexpr uint8_t MIC_SD = 9;
 
 /* SD-Card Modul (SPI) */
 

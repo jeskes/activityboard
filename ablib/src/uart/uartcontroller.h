@@ -22,6 +22,12 @@ class StreamController {
  protected:
   Stream& stream;
   StreamCommandHandler* handler;
+
+ private:
+  char buffer[STREAM_COMMAND_BUFFER_SIZE];
+  uint8_t bufferIndex = 0;
+  unsigned long lastReadTime = 0;
+  void dispatchCommand();
 };
 
 class UartController : public StreamController {

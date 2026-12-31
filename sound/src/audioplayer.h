@@ -30,4 +30,5 @@ class AudioPlayer {
 
   void cleanup();
   void signalBusy();
+  void setHardwareMode(bool on);
 };
