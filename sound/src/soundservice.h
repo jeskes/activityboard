@@ -1,10 +1,11 @@
 #pragma once
-#include <uart/uartcontroller.h>
 #include <maintenace/maintenancecontroller.h>
+#include <uart/uartcontroller.h>
 
 #include "audioplayer.h"
-#include "trackmanager.h"
 #include "maintenancecontroller.h"
+#include "microphonecontroller.h"
+#include "trackmanager.h"
 
 class SoundService : public StreamCommandHandler {
  public:
@@ -16,6 +17,7 @@ class SoundService : public StreamCommandHandler {
   void handleStreamCommand(StreamCommand cmd, const char* params) override;
 
   AudioPlayer audioPlayer;
+  MicrophoneController microphoneController;
   TrackManager trackManager;
   UartController uartController;
   StreamController consoleController;

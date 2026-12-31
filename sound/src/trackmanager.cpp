@@ -31,9 +31,10 @@ void TrackManager::initFolder(const char* path) {
     if (!fileName.startsWith(".")) {
       if (isDir) {
         initFolder(fullPath.c_str());
-      } else {
+      }
+      else {
         size_t len = fileName.length();
-        if (len >= 4 && strcasecmp(fileName.c_str() + len - 4, ".mp3") == 0) {
+        if (len >= 4 && (!strcasecmp(fileName.c_str() + len - 4, ".mp3") || !strcasecmp(fileName.c_str() + len - 4, ".wav"))) {
           files.push_back(std::move(fullPath));
         }
       }
@@ -56,10 +57,17 @@ const char* TrackManager::mapTrackPath(const char* path) const {
   const char* hashStr = strstr(path, "/#");
   if (!hashStr) {
     size_t len = strlen(path);
-    if (len > 4 && !strcmp(path + (len - 4), ".mp3")) {
+    if (len > 4 && (!strcmp(path + (len - 4), ".mp3") || !strcmp(path + (len - 4), ".wav"))) {
       return path;
     }
+
     static char buffer[PATH_BUFFER_SIZE];
+    strcpy(buffer, path);
+    strcat(buffer, ".wav");
+    if (sd.exists(buffer)) {
+      return buffer;
+    }
+
     strcpy(buffer, path);
     strcat(buffer, ".mp3");
     return buffer;

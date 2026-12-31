@@ -1,32 +1,29 @@
 #include "audioplayer.h"
 
+#include <AudioGeneratorMP3.h>
+#include <AudioGeneratorWAV.h>
 #include <base/base.h>
 
 #include "const.h"
 
 AudioPlayer::AudioPlayer(SDFS& sd)
     : sd(sd),
-      mp3(nullptr),
-      file(nullptr),
       out(nullptr),
+      file(nullptr),
+      generator(nullptr),
       currentGain(INITIAL_GAIN) {
 }
 
 void AudioPlayer::setup() {
   pinMode(AUDIO_BUSY, OUTPUT);
   signalBusy();
-
-  out = new AudioOutputI2S();
-  out->SetPinout(AUDIO_BCLK, AUDIO_LRC, AUDIO_DIN);
-  out->SetGain(currentGain);
-
   LOG("audio player initialized");
 }
 
 void AudioPlayer::loop() {
-  if (mp3 && mp3->isRunning()) {
+  if (generator && generator->isRunning()) {
     if (!paused) {
-      if (!mp3->loop()) {
+      if (!generator->loop()) {
         stop();
       }
     }
@@ -48,10 +45,18 @@ bool AudioPlayer::play(const char* path) {
     return false;
   }
 
+  out = new AudioOutputI2S();
+  out->SetPinout(AUDIO_BCLK, AUDIO_LRC, AUDIO_DIN);
   out->SetGain(currentGain);
   file = new AudioFileSourceSD(path);
-  mp3 = new AudioGeneratorMP3();
-  mp3->begin(file, out);
+  if (!strcmp(path + (strlen(path) - 4), ".wav")) {
+    generator = new AudioGeneratorWAV();
+  }
+  else {
+    generator = new AudioGeneratorMP3();
+  }
+  generator->begin(file, out);
+
   signalBusy();
 
   return true;
@@ -59,7 +64,7 @@ bool AudioPlayer::play(const char* path) {
 
 void AudioPlayer::pause() {
   LOG("pause");
-  if (mp3 && mp3->isRunning()) {
+  if (generator && generator->isRunning()) {
     out->SetGain(0);
     delay(10);
     paused = true;
@@ -69,7 +74,7 @@ void AudioPlayer::pause() {
 
 void AudioPlayer::resume() {
   LOG("resume");
-  if (mp3 && mp3->isRunning() && paused) {
+  if (generator && generator->isRunning() && paused) {
     out->SetGain(currentGain);
     paused = false;
     signalBusy();
@@ -78,9 +83,9 @@ void AudioPlayer::resume() {
 
 void AudioPlayer::stop() {
   LOG("stopping");
-  if (mp3 && mp3->isRunning()) {
+  if (generator && generator->isRunning()) {
     LOG("mp3 running - stop it");
-    mp3->stop();
+    generator->stop();
   }
   cleanup();
   signalBusy();
@@ -91,18 +96,23 @@ void AudioPlayer::stop() {
 void AudioPlayer::setVolume(int volume) {
   volume = min(max(volume, 0), 100);
   currentGain = volume / 100.0;
-  out->SetGain(currentGain);
+  if (out) {
+    out->SetGain(currentGain);
+  }
 }
 
 void AudioPlayer::cleanup() {
-  delete mp3;
-  delete file;
+  delete out;
+  out = nullptr;
 
-  mp3 = nullptr;
+  delete generator;
+  generator = nullptr;
+
+  delete file;
   file = nullptr;
 }
 
 void AudioPlayer::signalBusy() {
-  bool busy = mp3 && mp3->isRunning() && !paused;
+  bool busy = generator && generator->isRunning() && !paused;
   digitalWrite(AUDIO_BUSY, busy ? LOW : HIGH);
 }

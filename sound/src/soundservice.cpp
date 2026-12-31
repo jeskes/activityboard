@@ -11,6 +11,7 @@ static MaintenanceController::Configuration maintenanceConfiguration = {.hostnam
 
 SoundService::SoundService()
     : audioPlayer(SD),
+      microphoneController(SD),
       trackManager(SD),
       uartController(Serial1),
       consoleController(Serial),
@@ -18,6 +19,12 @@ SoundService::SoundService()
 }
 
 void SoundService::setup() {
+  pinMode(MIC_CTRL, OUTPUT);
+  digitalWrite(MIC_CTRL, LOW);
+
+  pinMode(AUDIO_CTRL, OUTPUT);
+  digitalWrite(AUDIO_CTRL, HIGH);
+
   WiFi.mode(WIFI_OFF);
   WiFi.setSleep(false);
   btStop();
@@ -27,6 +34,7 @@ void SoundService::setup() {
   LOG("starting");
 
   audioPlayer.setup();
+  microphoneController.setup();
   uartController.setup(UART_RX, UART_TX);
   uartController.setHandler(this);
   consoleController.setHandler(this);
@@ -52,6 +60,9 @@ void SoundService::loop() {
   if (maintenanceController.isRunning()) {
     maintenanceController.loop();
   }
+  else if (microphoneController.isRecording()) {
+    microphoneController.loop();
+  }
   else {
     audioPlayer.loop();
   }
@@ -64,6 +75,7 @@ void SoundService::loop() {
 void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
   LOG("command: cmd=%s, params=%s", cmd, params);
   if (!strcmp(cmd, SoundCom::PLAY)) {
+    microphoneController.stopRecording();
     const char* path = trackManager.mapTrackPath(params);
     if (audioPlayer.play(path)) {
       uartController.send(SoundCom::PLAYING, path);
@@ -96,5 +108,25 @@ void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
     maintenanceController.stop();
     trackManager.setup();
     uartController.send(SoundCom::INFO, "stopped maintenance");
+  }
+  else if (!strcmp(cmd, SoundCom::START_RECORDING)) {
+    audioPlayer.stop();
+    const char* path = (params && strlen(params) > 0) ? params : "/rec.wav";
+    if (microphoneController.startRecording(path)) {
+      uartController.send(SoundCom::INFO, "recording started");
+    }
+    else {
+      uartController.send(SoundCom::ERROR, "cannot start recording");
+    }
+  }
+  else if (!strcmp(cmd, SoundCom::STOP_RECORDING)) {
+    if (microphoneController.isRecording()) {
+      microphoneController.stopRecording();
+      trackManager.setup();
+      uartController.send(SoundCom::INFO, "recording stopped");
+    }
+    else {
+      uartController.send(SoundCom::INFO, "not recording");
+    }
   }
 }

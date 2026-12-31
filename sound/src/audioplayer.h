@@ -3,7 +3,7 @@
 #include <SD.h>
 
 #include "AudioFileSourceSD.h"
-#include "AudioGeneratorMP3.h"
+#include "AudioGenerator.h"
 #include "AudioOutputI2S.h"
 
 class AudioPlayer {
@@ -21,9 +21,9 @@ class AudioPlayer {
 
  private:
   SDFS& sd;
-  AudioGeneratorMP3* mp3;
-  AudioFileSourceSD* file;
   AudioOutputI2S* out;
+  AudioFileSourceSD* file;
+  AudioGenerator* generator;
 
   bool paused;
   float currentGain;
