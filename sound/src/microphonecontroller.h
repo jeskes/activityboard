@@ -55,6 +55,4 @@ class MicrophoneController {
   float detectPitch(const int16_t* samples, int count, uint32_t effectiveSampleRate, int16_t& outPeak);
 
   void writeWavHeader(uint32_t totalAudioLen);
-  void setHardwareMode(bool on);
-  void signalBusy(bool busy);
 };

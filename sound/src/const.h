@@ -1,19 +1,18 @@
 #pragma once
 
 #include <Arduino.h>
+#include <base/base.h>
 
 /* MAX98357A (I2S Audio) */
 
-inline constexpr uint8_t AUDIO_CTRL = 8;
 inline constexpr uint8_t AUDIO_LRC = 3;
 inline constexpr uint8_t AUDIO_BCLK = 1;
 inline constexpr uint8_t AUDIO_DIN = 0;
 
 /* INMP441 (I2S Microphone) */
-inline constexpr uint8_t MIC_CTRL = 2;
 inline constexpr uint8_t MIC_WS = 3;
 inline constexpr uint8_t MIC_SCK = 1;
-inline constexpr uint8_t MIC_SD = 9;
+inline constexpr uint8_t MIC_SD = 2;
 
 /* SD-Card Modul (SPI) */
 

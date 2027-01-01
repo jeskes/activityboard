@@ -4,14 +4,15 @@
 
 #include "const.h"
 #include "driver/i2s_std.h"
+#include "i2sbus.h"
 
 static constexpr uint32_t REC_SAMPLE_RATE = 16000;
 static constexpr uint32_t MAX_REC_DURATION_MS = 60000;  // Sicherheits-Timeout nur für SD-Aufnahme
 static constexpr int16_t NOISE_THRESHOLD = 1200;        // Schwellenwert gegen Grundrauschen
 static constexpr uint32_t MIC_WARMUP_MS = 600;          // 600 ms Einschwingzeit für INMP441
 static constexpr int FADE_IN_SAMPLES = 1600;            // 100 ms Fade-In bei 16 kHz
-
-static i2s_chan_handle_t rx_handle = nullptr;
+static constexpr int MIN_LISTENING_PITCH = 40;          // min. pitch during listening
+static constexpr int MAX_LISTENING_PITCH = 2200;        // max. pitch during listening
 
 MicrophoneController::MicrophoneController(SDFS& sd)
     : sd(sd),
@@ -27,7 +28,6 @@ MicrophoneController::MicrophoneController(SDFS& sd)
 }
 
 void MicrophoneController::setup() {
-  setHardwareMode(false);
   LOG("microphone controller initialized");
 }
 
@@ -43,57 +43,6 @@ bool MicrophoneController::isListening() const {
   return mode == Mode::LISTENING;
 }
 
-bool MicrophoneController::initI2S() {
-  i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
-  chan_cfg.dma_desc_num = 16;
-  chan_cfg.dma_frame_num = 1024;
-
-  esp_err_t err = i2s_new_channel(&chan_cfg, nullptr, &rx_handle);
-  if (err != ESP_OK) {
-    LOG("i2s_new_channel failed: err=%d", err);
-    return false;
-  }
-
-  i2s_std_config_t std_cfg = {
-      .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(REC_SAMPLE_RATE),
-      .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO),
-      .gpio_cfg =
-          {
-              .mclk = I2S_GPIO_UNUSED,
-              .bclk = (gpio_num_t)MIC_SCK,
-              .ws = (gpio_num_t)MIC_WS,
-              .dout = I2S_GPIO_UNUSED,
-              .din = (gpio_num_t)MIC_SD,
-              .invert_flags =
-                  {
-                      .mclk_inv = false,
-                      .bclk_inv = false,
-                      .ws_inv = false,
-                  },
-          },
-  };
-  std_cfg.slot_cfg.slot_mask = I2S_STD_SLOT_BOTH;
-
-  err = i2s_channel_init_std_mode(rx_handle, &std_cfg);
-  if (err != ESP_OK) {
-    LOG("i2s_channel_init_std_mode failed: err=%d", err);
-    i2s_del_channel(rx_handle);
-    rx_handle = nullptr;
-    return false;
-  }
-
-  i2s_channel_enable(rx_handle);
-  return true;
-}
-
-void MicrophoneController::deinitI2S() {
-  if (rx_handle) {
-    i2s_channel_disable(rx_handle);
-    i2s_del_channel(rx_handle);
-    rx_handle = nullptr;
-  }
-}
-
 bool MicrophoneController::startRecording(const char* path) {
   if (mode != Mode::IDLE) {
     LOG("microphone already active");
@@ -105,7 +54,7 @@ bool MicrophoneController::startRecording(const char* path) {
     return false;
   }
 
-  // 1. Zuerst Datei auf SD vorbereiten (noch bevor das Mikrofon aktiv ist)
+  // prepare sd card file
   if (sd.exists(path)) {
     sd.remove(path);
   }
@@ -124,23 +73,12 @@ bool MicrophoneController::startRecording(const char* path) {
   dcFilterX1 = 0;
   dcFilterY1 = 0;
 
-  // 2. Hardware umschalten & I2S starten
-  signalBusy(true);
-  setHardwareMode(true);
-
-  if (!initI2S()) {
-    recFile.close();
-    setHardwareMode(false);
-    signalBusy(false);
-    return false;
-  }
-
-  // 3. Einschwing-Phase des INMP441 abwarten & erste Müll-Samples verwerfen!
+  // Einschwing-Phase des INMP441 abwarten & erste Müll-Samples verwerfen!
   int32_t dummyBuffer[512];
   size_t dummyBytes = 0;
   uint32_t warmupStart = millis();
   while (millis() - warmupStart < MIC_WARMUP_MS) {
-    i2s_channel_read(rx_handle, dummyBuffer, sizeof(dummyBuffer), &dummyBytes, 20);
+    i2s_channel_read(I2SBus::rx(), dummyBuffer, sizeof(dummyBuffer), &dummyBytes, 20);
   }
 
   mode = Mode::RECORDING;
@@ -162,16 +100,6 @@ bool MicrophoneController::listen(AnalysisCallback callback) {
   dcFilterX1 = 0;
   dcFilterY1 = 0;
 
-  signalBusy(true);
-  setHardwareMode(true);
-  delay(100);
-
-  if (!initI2S()) {
-    setHardwareMode(false);
-    signalBusy(false);
-    return false;
-  }
-
   mode = Mode::LISTENING;
   startTimeMs = millis();
   LOG("listening started");
@@ -187,8 +115,6 @@ void MicrophoneController::stop() {
   mode = Mode::IDLE;
   analysisCallback = nullptr;
 
-  deinitI2S();
-
   if (prevMode == Mode::RECORDING && recFile) {
     writeWavHeader(dataBytesWritten);
     recFile.close();
@@ -197,13 +123,10 @@ void MicrophoneController::stop() {
   else {
     LOG("listening stopped");
   }
-
-  setHardwareMode(false);
-  signalBusy(false);
 }
 
 void MicrophoneController::loop() {
-  if (mode == Mode::IDLE || !rx_handle) {
+  if (mode == Mode::IDLE || !I2SBus::rx()) {
     return;
   }
 
@@ -217,7 +140,7 @@ void MicrophoneController::loop() {
   int16_t pcm16Samples[512];
   size_t bytesRead = 0;
 
-  esp_err_t err = i2s_channel_read(rx_handle, rawSamples, sizeof(rawSamples), &bytesRead, 100);
+  esp_err_t err = i2s_channel_read(I2SBus::rx(), rawSamples, sizeof(rawSamples), &bytesRead, 100);
   if (err == ESP_OK && bytesRead > 0) {
     int samplesRead = bytesRead / 4;
     int monoSamplesCount = 0;
@@ -317,8 +240,8 @@ float MicrophoneController::detectPitch(const int16_t* samples, int count, uint3
   }
 
   // 3. Autokorrelation erst NACH dem ersten Nulldurchgang auswerten
-  int minLag = effectiveSampleRate / 2200;
-  int maxLag = effectiveSampleRate / 85;
+  int minLag = effectiveSampleRate / MAX_LISTENING_PITCH;
+  int maxLag = effectiveSampleRate / MIN_LISTENING_PITCH;
   if (maxLag >= count / 2) {
     maxLag = (count / 2) - 1;
   }
@@ -384,16 +307,4 @@ void MicrophoneController::writeWavHeader(uint32_t totalAudioLen) {
   memcpy(header + 40, &totalAudioLen, 4);
   recFile.seek(0);
   recFile.write(header, 44);
-}
-
-void MicrophoneController::setHardwareMode(bool on) {
-  if (on && digitalRead(AUDIO_CTRL) == HIGH) {
-    digitalWrite(AUDIO_CTRL, LOW);
-    delay(10);
-  }
-  digitalWrite(MIC_CTRL, on ? HIGH : LOW);
-}
-
-void MicrophoneController::signalBusy(bool busy) {
-  digitalWrite(AUDIO_BUSY, busy ? LOW : HIGH);
 }

@@ -19,12 +19,6 @@ SoundService::SoundService()
 }
 
 void SoundService::setup() {
-  pinMode(MIC_CTRL, OUTPUT);
-  digitalWrite(MIC_CTRL, LOW);
-
-  pinMode(AUDIO_CTRL, OUTPUT);
-  digitalWrite(AUDIO_CTRL, LOW);
-
   WiFi.mode(WIFI_OFF);
   WiFi.setSleep(false);
   btStop();
@@ -32,6 +26,10 @@ void SoundService::setup() {
   Serial.begin(SERIAL_BAUD);
   Serial.setTxTimeoutMs(0);
   LOG("starting");
+
+  if (!I2SBus::begin()) {
+    LOG("I2SBus::begin failed");
+  }
 
   audioPlayer.setup();
   microphoneController.setup();
@@ -60,10 +58,10 @@ void SoundService::loop() {
   if (maintenanceController.isRunning()) {
     maintenanceController.loop();
   }
-  else if (microphoneController.isActive()) {
-    microphoneController.loop();
-  }
   else {
+    if (microphoneController.isActive()) {
+      microphoneController.loop();
+    }
     audioPlayer.loop();
   }
   if (!maintenanceController.isBusy()) {
@@ -75,7 +73,6 @@ void SoundService::loop() {
 void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
   LOG("command: cmd=%s, params=%s", cmd, params);
   if (!strcmp(cmd, SoundCom::PLAY)) {
-    microphoneController.stop();
     const char* path = trackManager.mapTrackPath(params);
     if (audioPlayer.play(path)) {
       uartController.send(SoundCom::PLAYING, path);
@@ -110,7 +107,6 @@ void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
     uartController.send(SoundCom::INFO, "stopped maintenance");
   }
   else if (!strcmp(cmd, SoundCom::START_RECORDING)) {
-    audioPlayer.stop();
     const char* path = (params && strlen(params) > 0) ? params : "/rec.wav";
     if (microphoneController.startRecording(path)) {
       uartController.send(SoundCom::INFO, "recording started");
@@ -130,7 +126,6 @@ void SoundService::handleStreamCommand(StreamCommand cmd, const char* params) {
     }
   }
   else if (!strcmp(cmd, SoundCom::START_LISTENING)) {
-    audioPlayer.stop();
     microphoneController.stop();
     bool ok = microphoneController.listen([this](const AudioAnalysis& data) {
       char buf[32];

@@ -4,7 +4,7 @@
 
 #include "AudioFileSourceSD.h"
 #include "AudioGenerator.h"
-#include "AudioOutputI2S.h"
+#include "audiooutputduplex.h"
 
 class AudioPlayer {
  public:
@@ -21,7 +21,7 @@ class AudioPlayer {
 
  private:
   SDFS& sd;
-  AudioOutputI2S* out;
+  AudioOutputDuplex* out;
   AudioFileSourceSD* file;
   AudioGenerator* generator;
 
@@ -30,5 +30,4 @@ class AudioPlayer {
 
   void cleanup();
   void signalBusy();
-  void setHardwareMode(bool on);
 };
